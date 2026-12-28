@@ -1,14 +1,17 @@
-const photoURLs=["https://avifauna.hkbws.org.hk/images/avifauna/species/0360/043400/043400_koelko_-2014-02.jpg", "https://avifauna.hkbws.org.hk/images/avifauna/species/0300/036500/036500_pjl_2024-03a.jpg", "https://avifauna.hkbws.org.hk/images/avifauna/species/0290/036000/036000_john_jemi_holmes_2007_03.jpg", "https://avifauna.hkbws.org.hk/images/avifauna/species/0200/028000/028000_mhale_2011-10.jpg", "https://avifauna.hkbws.org.hk/images/avifauna/species/0080/009800/009800_BLACK-WINGED%20STILT_Himantopus%20himantopus_1.jpg", "https://avifauna.hkbws.org.hk/images/avifauna/species/0080/009900/009900_PIED%20AVOCET_Recurvirostra%20avosetta_1.jpg", "https://avifauna.hkbws.org.hk/images/2024/12/15/014_john_holmes_2005_011.jpg", "https://avifauna.hkbws.org.hk/images/avifauna/species/0180/026100/026100_black-kite_milvus-migrans_2.jpg", "https://avifauna.hkbws.org.hk/images/2024/12/15/john_holmes_2021_05.jpg", "https://avifauna.hkbws.org.hk/images/avifauna/species/0170/023100/023100_grey-heron_ardea-cinerea_1.jpg"];
+const photoURL=p=>p.image
 const refs=[['Goldcrest',9,0],['Blue Tit',12,6],['House Sparrow',16,11],['Starling',21,7],['Collared Dove',32,12],['Coot',38,1],['Avocet',43,2],['Magpie',46,4],['Buzzard',53,3],['Mallard',55,8],['Greylag Goose',83,5],['Golden Eagle',90,9],['White-tailed eagle',97,10],['Canada Goose',101,13]]
 const nearest=x=>refs.reduce((a,b)=>Math.abs(b[1]-x)<Math.abs(a[1]-x)?b:a)
 let lengthCm=null,colors,chosen
 const entries=Object.entries(traits).map(([n,x])=>[n,x.split('|')])
-const middleSize=32,anchors=[9,16,32,55,101]
-function sizeAt(position){return Math.round(blend(anchors,position/25)*10)/10}
-function sizePosition(cm){
- const end=Math.max(1,anchors.findIndex(n=>n>=cm))
- return 25*(end-1+(cm-anchors[end-1])/(anchors[end]-anchors[end-1]))
+const middleSize=32,anchors=[7,9,16,32,55,101,183],stops=[0,5,25,50,75,95,100]
+function project(value,from,to){
+ const x=Math.max(from[0],Math.min(value,from[from.length-1]))
+ const end=Math.max(1,from.findIndex(n=>n>=x))
+ return to[end-1]+(x-from[end-1])*(to[end]-to[end-1])/(from[end]-from[end-1])
 }
+function sizeAt(position){return Math.round(project(position,stops,anchors)*10)/10}
+function sizePosition(cm){return project(cm,anchors,stops)}
+function rangeText(p){return (p.lo===p.hi?p.lo:p.lo+'–'+p.hi)+' cm'}
 let previousStep=0,frame=0
 function toggleBird(){
  if(idview.hidden){page(0);stepTo(previousStep);return}
@@ -32,8 +35,8 @@ function stepTo(n){
  birdToggle.setAttribute('aria-expanded',String(n!==4))
  idview.dataset.step=n
  dock.querySelectorAll('button').forEach((b,i)=>{b.classList.toggle('on',n===i);b.setAttribute('aria-pressed',String(n===i))})
- if(n===2)formPanel.open=true
- if(n===3)cluePanel.open=true
+
+
  window.scrollTo(0,0)
 }
 function page(n){birdToggle.setAttribute("aria-expanded",String(!n&&idview.dataset.step!=="4"));idview.hidden=!!n;names.hidden=!n;document.querySelectorAll('nav [data-page]').forEach((b,i)=>b.classList.toggle('on',n==i));if(n)catalog();scrollTo(0,0)}
@@ -173,11 +176,42 @@ function pick(i){
  if(!picker.open)picker.showModal()
  picker.scrollTop=0
 }
-function rgbChange(){
+const wheel=document.getElementById('hues'),spectrumCtx=wheel.getContext('2d',{willReadFrequently:true})
+for(let y=0;y<300;y++){
+ const fill=spectrumCtx.createLinearGradient(.5,0,299.5,0)
+ for(let n=0;n<=6;n++)fill.addColorStop(n/6,'hsl('+60*n+',90%,'+100*y/299+'%)')
+ spectrumCtx.fillStyle=fill;spectrumCtx.fillRect(0,y,300,1)
+}
+let hx=0,hy=0
+function ring(x,y){
+ hx=Math.min(299,Math.max(0,Math.round(x)));hy=Math.min(299,Math.max(0,Math.round(y)))
+ cursorRing.style.left=hx/299*100+'%';cursorRing.style.top=hy/299*100+'%'
+}
+function choosePixel(x,y){
+ ring(x,y)
+ const v=spectrumCtx.getImageData(hx,hy,1,1).data
+ rgbPanel.querySelectorAll('input').forEach((el,i)=>el.value=v[i])
+ rgbChange(true)
+}
+function dragPixel(e){
+ const r=wheel.getBoundingClientRect()
+ choosePixel((e.clientX-r.left)/r.width*299,(e.clientY-r.top)/r.height*299)
+}
+wheel.onpointerdown=e=>{wheel.setPointerCapture(e.pointerId);dragPixel(e)}
+wheel.onpointermove=e=>{if(wheel.hasPointerCapture(e.pointerId))dragPixel(e)}
+wheel.onkeydown=e=>{
+ const d={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key]
+ if(d){e.preventDefault();const step=e.shiftKey?10:1;choosePixel(hx+d[0]*step,hy+d[1]*step)}
+}
+function rgbChange(fromSquare=false){
  const hex='#'+Array.from(rgbPanel.querySelectorAll('input'),el=>{
-  el.nextElementSibling.textContent=el.value
-  return (+el.value).toString(16).padStart(2,'0')
+  return Math.max(0,Math.min(255,Math.round(+el.value))).toString(16).padStart(2,'0')
  }).join('').toUpperCase()
+ if(!fromSquare){
+  const [r,g,b]=rgbOf(hex),hi=Math.max(r,g,b),lo=Math.min(r,g,b),delta=hi-lo
+  let h=!delta?0:hi===r?(g-b)/delta:hi===g?2+(b-r)/delta:4+(r-g)/delta
+  ring((h+6)%6/6*299,(hi+lo)/510*299)
+ }
  rgbSample.style.background=hex
  rgbValue.textContent=hex
  rgbFamily.textContent='Matches as '+family(hex)
@@ -194,7 +228,7 @@ function toggleRGB(){
  }
 }
 function applyRGB(){
- const hex=rgbChange(),c=Object.keys(palette).find(k=>palette[k].toUpperCase()===hex)||hex
+ const hex=rgbChange(true),c=Object.keys(palette).find(k=>palette[k].toUpperCase()===hex)||hex
  updatePatch([...new Set([...colors[activePatch],c])])
  toggleRGB();picker.scrollTop=0
 }
@@ -219,7 +253,7 @@ function choose(i,j){
  draw();rank()
 }
 function sound(b){
- return '<div class=sound>'+[...b[2]].map((k,i)=>'<a title="CUHK dictionary" target=_blank href="https://humanum.arts.cuhk.edu.hk/Lexis/lexi-can/'+codes[k]+'">'+k+'<span>'+b[3].split(' ')[i]+'</span></a>').join('')+'<button onclick="say('+birds.indexOf(b)+',this)">▷ Listen</button></div>'
+ return '<div class=sound>'+[...b[2]].map((k,i)=>'<a title="CUHK dictionary" target=_blank href="https://humanum.arts.cuhk.edu.hk/Lexis/lexi-can/'+codes[k]+'">'+k+'<span>'+b[3].split(' ')[i]+'</span></a>').join('')+'</div>'
 }
 window.speechSynthesis?.getVoices()
 function say(i,el){
@@ -228,34 +262,46 @@ function say(i,el){
  if(!v)return fail()
  let a=new SpeechSynthesisUtterance(birds[i][2]);a.voice=v;a.lang=v.lang;a.rate=.8;a.onerror=fail;s.cancel();s.speak(a)
 }
-const photographers=['Koel Ko','Paul Leader','John and Jemi Holmes','Martin Hale','John and Jemi Holmes','John and Jemi Holmes','John and Jemi Holmes','Michelle and Peter Wong','John and Jemi Holmes','John and Jemi Holmes']
+function refreshGuide(button){
+ const icon=button.querySelector('svg')
+ icon.getAnimations?.().forEach(a=>a.cancel())
+ icon.animate?.([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:480,easing:'ease-in-out'})
+ resetAll()
+}
+const art=["<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\" height=\"48px\" width=\"48px\" fill=\"currentColor\"><path d=\"M9,7v9.3v5.35q0-0.1 0-0.13T9,21.5t0,3.34T9,33q0,2.35 0,4.4T9,41V7v9.3V7ZM9,44q-1.2,0-2.1-0.9T6,41V7Q6,5.8 6.9,4.9T9,4H27.05L38,14.95v7.7q-0.7-0.35-1.45-0.6T35,21.65V16.3H25.55V7H9V41H24.75q1,1.05 2.23,1.8T29.65,44H9Zm27.93-7.08Q38.5,35.35 38.5,33t-1.57-3.93T33,27.5t-3.92,1.57T27.5,33t1.58,3.92T33,38.5t3.93-1.58ZM43.2,45.3l-5.36-5.35q-1.04,0.7-2.27,1.13T33,41.5q-3.54,0-6.02-2.48T24.5,32.99t2.48-6.02t6.02-2.47t6.02,2.48T41.5,33q0,1.35-0.42,2.58t-1.13,2.27L45.3,43.2l-2.1,2.1Z\"/></svg>", "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\" height=\"48px\" width=\"48px\" fill=\"currentColor\"><path d=\"M19.15,32.5L32.5,24L19.15,15.5v17ZM24,44q-4.1,0-7.75-1.58t-6.38-4.3t-4.3-6.38T4,24q0-4.15 1.58-7.8t4.3-6.35t6.38-4.28T24,4q4.15,0 7.8,1.57t6.35,4.28t4.28,6.35T44,24q0,4.1-1.57,7.75t-4.28,6.38t-6.35,4.3T24,44Zm0-3q7.1,0 12.05-4.98T41,24q0-7.1-4.95-12.05T24,7q-7.05,0-12.02,4.95T7,24q0,7.05 4.98,12.02T24,41Zm0-17Z\"/></svg>", "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\" height=\"48px\" width=\"48px\" fill=\"currentColor\"><path d=\"M11.85,34.15H36.2L28.85,24.4l-6.5,8.5L17.7,26.6l-5.85,7.55ZM9,42q-1.2,0-2.1-0.9T6,39V9Q6,7.8 6.9,6.9T9,6H19.65q0,0.7 0,1.42t0,1.58H9V39H39V25.4l3,3V39q0,1.2-0.9,2.1T39,42H9ZM24,24Zm19.75,1.9L37.1,19.25q-1.05,0.7-2.08,1.02T32.6,20.6q-3.5,0-5.9-2.4t-2.4-5.9t2.4-5.9T32.6,4t5.9,2.4t2.4,5.9q0,1.4-0.4,2.65t-1.1,2.3l6.5,6.5L43.75,25.9ZM32.6,17.6q2.3,0 3.8-1.5t1.5-3.8T36.4,8.5T32.6,7T28.8,8.5t-1.5,3.8t1.5,3.8t3.8,1.5Z\"/></svg>"]
 function photo(i){
- let p=profiles[i]
- largePhoto.src=photoURLs[i];largePhoto.alt=photoName.textContent=p.bird[4]
- credit.textContent='Photo © '+photographers[i]+' · The Avifauna of Hong Kong'
- sourceLink.href='https://avifauna.hkbws.org.hk/species/'+p.url
+ const p=profiles[i]
+ largePhoto.src=photoURL(p);largePhoto.alt=photoName.textContent=p.bird[4]
+ credit.textContent=p.credit
+ sourceLink.href=p.source
  photoBox.showModal()
 }
+function fieldToggle(el){
+ const block=el.parentNode.parentNode.querySelector('.notes')
+ block.hidden=!block.hidden
+ el.setAttribute('aria-expanded',String(!block.hidden))
+}
 function identity(b){
- const i=profiles.findIndex(p=>p.bird===b)
- let thumb=i<0?'':'<button class=thumb onclick="photo('+i+')" aria-label="Enlarge photo of '+b[4]+'"><img loading=lazy src="'+photoURLs[i]+'" referrerpolicy="no-referrer" alt="'+b[4]+'"></button>'
- return thumb+ '<h3>'+b[4]+'</h3><i>'+b[1]+'</i>'+sound(b)+'<div class=muted></div>'}
-function catalog(){
+ const i=lookup.get(b),p=profiles[i]
+ return '<button class=thumb onclick="photo('+i+')" aria-label="Enlarge photo of '+b[4]+'"><img loading=lazy src="'+photoURL(p)+'" referrerpolicy="no-referrer" alt="'+b[4]+'"></button><h3>'+b[4]+'</h3><i>'+b[1]+'</i>'+sound(b)+
+ '<div class=actions><button title="Field marks" aria-label="Field marks" aria-expanded=false onclick="fieldToggle(this)">'+art[0]+'</button><button title="Listen in Cantonese" aria-label="Listen in Cantonese" onclick="say('+p.id+',this)">'+art[1]+'</button><a target=_blank rel=noopener title="Photos and guide" aria-label="Photos and guide" href="'+p.url+'">'+art[2]+'</a></div><div class=muted role=status></div><div class=notes hidden><p>'+p.tip+'</p><p class=muted>'+p.check+'</p></div>'
+}
+function catalog(limit=20){
  const clean=x=>x.toLowerCase().replace(/[0-9\s’'-]/g,'')
  const query=clean(search.value),status=statusFilter.value
  const pool=birds.filter(b=>(areaFilter.value==='hk'||b[6])&&
    (status==='all'||(status==='II'?b[7].startsWith('II'):status===b[7])))
  const a=pool.filter(b=>!query||[...b.slice(0,5),b[8]].some(x=>clean(x).includes(query)))
  count.textContent=a.length+' of '+pool.length+' species'
- library.innerHTML=a.map(b=>{
+ library.innerHTML=a.slice(0,limit).map(b=>{
   const flag='HKBWS '+b[7]
   return '<article>'+identity(b)+(b[0]!==b[4]?'<p>Also listed as '+b[0]+'</p>':'')+
     '<p class="record muted">'+flag+(b[6]?' · Mai Po':'')+'</p>'+
-    '<a target=_blank href="'+b[5]+'">eBird ↗</a></article>'
- }).join('')
+    '<button onclick="loadBird('+lookup.get(b)+')">Try settings</button> <a target=_blank href="'+b[5]+'">eBird ↗</a></article>'
+ }).join('')+more(limit,a.length,'catalog')
 }
 function loadBird(i){
- let p=profiles[i];colors=p.c.map(x=>x.slice());chosen=p.t.slice();controls();setSize(Math.round((p.lo+p.hi)/2));results.scrollTop=0;stepTo(2)
+ if(idview.hidden)page(0);let p=profiles[i];colors=p.c.map(x=>x.slice());chosen=p.t.slice();controls();setSize(Math.round((p.lo+p.hi)/2));results.scrollTop=0;stepTo(2)
 }
 const related={
  2:[[0,2],[0,4],[0,5],[6,7]],
@@ -272,15 +318,17 @@ function compare(p){
   rows.push({label,expected,observed,level:observed==null?'unseen':level,weight})
  }
  const d=Math.max(0,p.lo-lengthCm,lengthCm-p.hi)
- add('Length',p.lo+'–'+p.hi+' cm',lengthCm==null?null:Math.round(lengthCm*10)/10+' cm',d===0?'match':d<=.2*lengthCm?'close':'different',3)
+ add('Length',rangeText(p),lengthCm==null?null:Math.round(lengthCm*10)/10+' cm',d===0?'match':d<=.2*lengthCm?'close':'different',3)
  entries.forEach(([n,opts],i)=>{
   let x=chosen[i],y=p.t[i],name=v=>labels[i]?description(i,v):opts[v]
+  if(y==null)return add(n,'Unrecorded',x==null?null:name(x),'unseen',0)
   let near=labels[i]?Math.abs(labels[i].indexOf(name(x))-labels[i].indexOf(name(y)))===1:
     related[i]?.some(pair=>pair.includes(x)&&pair.includes(y))
   add(n,name(y),x==null?null:name(x),name(x)===name(y)?'match':near?'close':'different',[1,2,4,1,1,3,2,1,2,1,2,3][i])
  })
  zones.forEach((z,i)=>{
   let a=colors[i].map(family),b=p.c[i]
+  if(!b.length)return add(z,"Unrecorded",null,"unseen",0)
   let same=a.some(c=>b.includes(c))
   let near=a.some(c=>b.some(k=>closeColours.some(group=>group.includes(c)&&Math.abs(group.indexOf(k)-group.indexOf(c))===1)))
   add(z,b.join(' / '),a.length?colors[i].map(c=>palette[c]?c:c+' ('+family(c)+')').join(' / '):null,same?'match':near?'close':'different',2)
@@ -294,20 +342,25 @@ function compare(p){
  return {rows,counts,score}
 }
 function settingsTable(rows){
+ const order={match:0,close:1,different:2,unseen:3}
+ rows=[...rows].sort((a,b)=>order[a.level]-order[b.level])
  return '<div class="comparison"><div class="compareHeader"><span>Setting</span><span>Yours</span><span>Bird</span></div>'+rows.map(({label,expected,observed,level},j)=>
-  (j===13?'<h4>Colours</h4>':'')+'<div class="compareLine '+level+'"><div>'+label+'<small>'+({match:'Match',close:'Close',different:'Different',unseen:'Unseen'})[level]+'</small></div><span>'+(observed??'—')+'</span><b>'+expected+'</b></div>').join('')+'</div>'
+  '<div class="compareLine '+level+'"><div>'+label+'<small>'+({match:'Match',close:'Close',different:'Different',unseen:expected==='Unrecorded'?'Unknown':'Not selected'})[level]+'</small></div><span>'+(observed??'—')+'</span><b>'+expected+'</b></div>').join('')+'</div>'
 }
-function rank(){
+function more(limit,n,fn){
+ return limit>=n?'':'<button class=more onclick="'+fn+'('+(limit+20)+')">Show more · '+limit+' of '+n+'</button>'
+}
+function rank(limit=20){
  const opened=new Set([...results.querySelectorAll('details[open]')].map(el=>el.dataset.id))
  let a=profiles.map((p,i)=>({p,i,...compare(p)})).sort((a,b)=>b.score-a.score||b.counts.match-a.counts.match)
- let total=24-a[0].counts.unseen
- heading.textContent=total?'Closest examples':'Example cards'
- results.scrollTop=0
- results.innerHTML=a.map(({p,i,rows,counts:c})=>{
- const tally=total?'<div class=tally><span class=match>'+c.match+' match</span><span class=close>'+c.close+' close</span><span class=different>'+c.different+' different</span></div>':''
- const details='<details data-id="'+i+'" '+(opened.has(String(i))?'open':'')+'><summary>All settings</summary>'+settingsTable(rows)+'</details>'
- return '<article><div class=row><small class="'+rows[0].level+'">'+p.lo+'–'+p.hi+' cm · '+nearest((p.lo+p.hi)/2)[0]+'</small><div class=bar>'+p.c.map((cs,j)=>'<span title="'+zones[j]+' · '+cs.join('/')+'" style="background:'+palette[cs[0]]+'"></span>').join('')+'</div></div>'+identity(p.bird)+tally+'<details class=fieldNotes><summary>Field marks</summary><p>'+p.tip+'</p><p class=muted>'+p.check+'</p></details><div class=row><button class=primary onclick="loadBird('+i+')">Try settings</button><a target=_blank href="https://avifauna.hkbws.org.hk/species/'+p.url+'">Photos & guide ↗</a></div>'+details+'</article>'
- }).join('')
+ let total=lengthCm!=null||chosen.some(x=>x!=null)||colors.some(c=>c.length)
+ heading.textContent=total?'Closest matches':'Species cards'
+ if(limit===20)results.scrollTop=0
+ results.innerHTML=a.slice(0,limit).map(({p,i,rows,counts:c})=>{
+ const tally='<summary class=tally title="All settings"><span class=match>'+c.match+' match</span><span class=close>'+c.close+' close</span><span class=different>'+c.different+' different</span></summary>'
+ const details='<details data-id="'+i+'" '+(opened.has(String(i))?'open':'')+' class=allSettings>'+tally+settingsTable(rows)+'</details>'
+ return '<article><div class=row><small class="'+rows[0].level+'">'+rangeText(p)+' · '+nearest((p.lo+p.hi)/2)[0]+'</small><div class=bar>'+p.c.map((cs,j)=>'<span title="'+zones[j]+' · '+cs.join('/')+'" style="background:'+palette[cs[0]]+'"></span>').join('')+'</div></div>'+identity(p.bird)+details+'<button class=primary onclick="loadBird('+i+')">Try settings</button></article>'
+ }).join('')+more(limit,a.length,'rank')
 }
 function theme(dark){
  document.documentElement.classList.toggle('dark',dark)

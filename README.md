@@ -4,7 +4,11 @@ A phone-friendly guide for British birdwatchers visiting Hong Kong.
 
 Use the bird icon to switch between observations and cards. Tap a photograph to enlarge it. Sliders start centred and only count as clues when selected. Tap a selected setting to clear it.
 
-**Identify** ranks ten illustrative profiles. Other species and plumages are not yet ranked. **Names** searches 442 species by English name, scientific name, Chinese characters or Jyutping. Spoken names require a Cantonese voice on the device. Specialist readings need review.
+**Identify** ranks all 442 species. Tap the coloured counts to compare your observations, ordered by match, close, different and unselected. The three icons open field marks, play the Cantonese name and open a photographic guide. **Names** searches 442 species by English name, scientific name, Chinese characters or Jyutping. Spoken names require a Cantonese voice on the device. Specialist readings need review.
+
+[Download the full field guide CSV](Hong-Kong-February-Field-Guide.csv)
+
+The profiles use approximate shape, typical behaviour, one representative plumage and eleven colour zones. Age, season, sex and lighting can change these features. Check the linked accounts before confirming an identification. Photos may show a different plumage. Blank marks are unscored. The length_basis column flags 47 estimates. The comparison column includes suggestions based on family and profile similarity. The thumbnail_url column links to externally hosted images.
 
 [February checklist with Jyutping](Hong-Kong-February-Jyutping.csv)
 
@@ -23,4 +27,4 @@ Static site with no build step. In Settings → Pages select Deploy from a branc
 - [eBird February records](https://ebird.org/hotspot/L1012793/bird-list?m=2) and [Hong Kong Bird Watching Society](https://avifauna.hkbws.org.hk/) for checklist and field marks.
 - [Cornell Lab](https://www.allaboutbirds.org/guide/Northern_Shoveler/id) for Northern Shoveler length.
 - Unihan and Rime Cantonese readings with manual adjustments and [CUHK](https://humanum.arts.cuhk.edu.hk/Lexis/lexi-can/) dictionary links.
-- Photos load from The Avifauna of Hong Kong. Enlarge an image for the photographer and original source. Photo rights remain with their respective owners.
+- Photos load from The Avifauna of Hong Kong and iNaturalist. Enlarge an image for the photographer and original source. Photo rights remain with their respective owners.
