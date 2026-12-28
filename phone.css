@@ -69,7 +69,11 @@ nav{margin-left:auto}
 #idview[data-step="4"] #results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:12px;align-items:start;max-height:none;overflow:visible}
 .thumb{display:block;float:right;overflow:hidden;border:0;padding:0;width:33%;max-width:155px;background:#e6eee6;margin:9px 0 9px 10px}
 .thumb img{display:block;width:100%;height:auto;max-height:156px;object-fit:contain}
-article .sound{clear:both;padding-top:5px}
+article .sound{display:block;clear:none;margin:2px 0 0;padding:0;line-height:1}
+article .sound a{display:inline-flex;flex-direction:column;justify-content:center;align-items:center;min-width:36px;min-height:44px;vertical-align:top;line-height:1.15;padding:0 3px;gap:2px}
+article .sound span{white-space:nowrap}
+article>i{line-height:1.2;overflow-wrap:anywhere}
+article .thumb{margin-bottom:0}
 #photoBox{width:min(690px,94vw)}#largePhoto{display:block;width:100%;max-height:60vh;object-fit:contain;background:#eef0e9}
 .scale{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
 .scale button{font-size:13px;line-height:1.18;min-width:0;padding:4px 1px;min-height:44px;background:#f3f6f2;border:0;overflow-wrap:anywhere}
@@ -288,3 +292,24 @@ main article .actions a[target="_blank"]{height:44px;min-height:44px;padding:0;b
 #formPanel h3,#cluePanel h3{font:600 16px/1.4 system-ui;margin:16px 0 8px}
 #results article>.primary{padding-inline:14px}
 #results .more{grid-column:1/-1}
+
+#liveBird{display:none}
+@media(max-width:790px),(max-width:970px) and (max-height:520px){
+ #idview:not([data-step="4"]) #liveBird:not([hidden]){
+  display:block;position:fixed;z-index:4;bottom:calc(58px + env(safe-area-inset-bottom));left:0;width:100%;
+  height:44px;border:0;border-radius:0;border-top:1px solid var(--rule);background:#e6eee6;color:#133e32;
+  white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-size:14px;font-weight:600;padding:0 12px
+ }
+ .dark #idview #liveBird:not([hidden]){background:#14231c;color:#a8c6b3}
+ #idview:not([data-step="4"]):has(#liveBird:not([hidden])){padding-bottom:44px}
+}
+
+article .sound .lastSound{display:inline-flex;align-items:center;vertical-align:top;gap:3px}
+main article .sound button.pronounce{display:grid;place-items:center;box-sizing:border-box;min-width:44px;min-height:44px;width:44px;height:44px;border-radius:10px;color:inherit;border:1px solid var(--rule,#94aa9c);padding:0;margin:0;background:transparent}
+.pronounce svg{width:25px;height:25px}
+article .actions button:disabled{opacity:.38;filter:grayscale(1);cursor:default;background:transparent}
+#callBox{width:min(390px,94vw);box-sizing:border-box}
+#callAudio{display:block;width:100%;margin:12px 0}
+#callBox h3{flex:1}
+.callLinks{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:14px}
+#callMessage:empty{display:none}

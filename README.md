@@ -4,7 +4,13 @@ A phone-friendly guide for British birdwatchers visiting Hong Kong.
 
 Use the bird icon to switch between observations and cards. Tap a photograph to enlarge it. Sliders start centred and only count as clues when selected. Tap a selected setting to clear it.
 
-**Identify** ranks all 442 species. Tap the coloured counts to compare your observations, ordered by match, close, different and unselected. The three icons open field marks, play the Cantonese name and open a photographic guide. **Names** searches 442 species by English name, scientific name, Chinese characters or Jyutping. Spoken names require a Cantonese voice on the device. Specialist readings need review.
+**Identify** ranks all 442 species. Tap the coloured counts to compare your observations, ordered by match, close, different and unselected. The play-circle beside the Chinese characters speaks the Cantonese name. The three action buttons show notes, open images and play the bird call. **Names** searches 442 species by English name, scientific name, Chinese characters or Jyutping. Spoken names require a Cantonese voice on the device. Specialist readings need review.
+
+Moving sliders updates the rankings at roughly 100 ms intervals and releases apply immediately. The mobile preview shows the leading species and the number of other species tied with it. Recently used result cards and their image elements are retained for reuse. Detailed comparisons are generated when opened.
+
+## Bird calls
+
+362 species have a call recording linked from the Hong Kong species accounts. The ear button is greyed out when a verified call is unavailable. Calls stream from Xeno-canto on demand and need an internet connection. The player links to the original recording, its recordist credit and licence. Use headphones to avoid disturbing wildlife. No recordings are stored in this repository.
 
 [Download the full field guide CSV](Hong-Kong-February-Field-Guide.csv)
 

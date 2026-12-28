@@ -25,12 +25,15 @@ const labels={
  6:['Tiny','Short','Medium','Long','Stilt-like']
 }
 function description(i,x){return labels[i][Math.round(4*x/(entries[i][1].length-1))]}
-function scheduleDraw(){
- if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw(true)})
+function scheduleDraw(shapeChanged=true){
+ queueRank()
+ // Length only changes the canvas transform. Reuse the full-resolution bird.
+ if(!frame)frame=requestAnimationFrame(()=>{frame=0;draw(shapeChanged)})
 }
-function finishDrag(){cancelAnimationFrame(frame);frame=0;draw();rank()}
+function finishDrag(){cancelAnimationFrame(frame);frame=0;rank();draw()}
 
 function stepTo(n){
+ if(n===4&&rankTimer)rank()
  if(n!==4)previousStep=n
  birdToggle.setAttribute('aria-expanded',String(n!==4))
  idview.dataset.step=n
@@ -46,7 +49,7 @@ function setSize(x,drag=false){
  sz.textContent=x?'≈ '+Math.round(x)+' cm':'32 cm · unset'
  sz.textContent=nearest(x??middleSize)[0]+' · '+sz.textContent
  size.setAttribute('aria-valuetext',sz.textContent)
- if(drag)scheduleDraw();else finishDrag()
+ if(drag)scheduleDraw(false);else finishDrag()
 }
 function controls(){
  const html=entries.map(([n,opts],i)=>{
@@ -153,7 +156,7 @@ let activePatch=0
 function dot(c){return '<span class=dot style="background:'+colourCode(c)+'"></span>'}
 function refreshPicker(){
  const cs=colors[activePatch]
- const count=c=>profiles.filter(p=>p.c[activePatch].includes(c)).length
+ const count=c=>frequency[activePatch][c]
  const order=[...cs.filter(c=>!palette[c]),...Object.keys(palette).sort((a,b)=>count(b)-count(a))]
  paints.innerHTML=''
  for(let c of order){
@@ -252,13 +255,18 @@ function choose(i,j){
  }
  draw();rank()
 }
+const namePlay="<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\" height=\"48px\" width=\"48px\" fill=\"currentColor\"><path d=\"M19.15,32.5L32.5,24L19.15,15.5v17ZM24,44q-4.1,0-7.75-1.58t-6.38-4.3t-4.3-6.38T4,24q0-4.15 1.58-7.8t4.3-6.35t6.38-4.28T24,4q4.15,0 7.8,1.57t6.35,4.28t4.28,6.35T44,24q0,4.1-1.57,7.75t-4.28,6.38t-6.35,4.3T24,44Zm0-3q7.1,0 12.05-4.98T41,24q0-7.1-4.95-12.05T24,7q-7.05,0-12.02,4.95T7,24q0,7.05 4.98,12.02T24,41Zm0-17Z\"/></svg>"
 function sound(b){
- return '<div class=sound>'+[...b[2]].map((k,i)=>'<a title="CUHK dictionary" target=_blank href="https://humanum.arts.cuhk.edu.hk/Lexis/lexi-can/'+codes[k]+'">'+k+'<span>'+b[3].split(' ')[i]+'</span></a>').join('')+'</div>'
+ const syllables=b[3].split(' ')
+ const chars=[...b[2]].map((k,i)=>'<a title="CUHK dictionary" target=_blank href="https://humanum.arts.cuhk.edu.hk/Lexis/lexi-can/'+codes[k]+'">'+k+'<span>'+syllables[i]+'</span></a>')
+ const lastChar=chars.pop()
+ return '<div class=sound>'+chars.join('')+'<span class=lastSound>'+lastChar+'<button class=pronounce title="Play Cantonese name" aria-label="Play Cantonese name" onclick="say('+birds.indexOf(b)+',this)">'+namePlay+'</button></span></div>'
 }
 window.speechSynthesis?.getVoices()
 function say(i,el){
+ stopCall()
  let s=window.speechSynthesis,v=s?.getVoices().find(v=>/^(yue|zh[-_]HK|zh[-_]Hant[-_]HK)/i.test(v.lang))
- function fail(){el.parentNode.nextElementSibling.textContent='No Cantonese voice available. Tap each Chinese character for CUHK pronunciation help.'}
+ function fail(){el.closest('article').querySelector('[role=status]').textContent='No Cantonese voice available. Tap each Chinese character for CUHK pronunciation help.'}
  if(!v)return fail()
  let a=new SpeechSynthesisUtterance(birds[i][2]);a.voice=v;a.lang=v.lang;a.rate=.8;a.onerror=fail;s.cancel();s.speak(a)
 }
@@ -268,7 +276,7 @@ function refreshGuide(button){
  icon.animate?.([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:480,easing:'ease-in-out'})
  resetAll()
 }
-const art=["<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\" height=\"48px\" width=\"48px\" fill=\"currentColor\"><path d=\"M9,7v9.3v5.35q0-0.1 0-0.13T9,21.5t0,3.34T9,33q0,2.35 0,4.4T9,41V7v9.3V7ZM9,44q-1.2,0-2.1-0.9T6,41V7Q6,5.8 6.9,4.9T9,4H27.05L38,14.95v7.7q-0.7-0.35-1.45-0.6T35,21.65V16.3H25.55V7H9V41H24.75q1,1.05 2.23,1.8T29.65,44H9Zm27.93-7.08Q38.5,35.35 38.5,33t-1.57-3.93T33,27.5t-3.92,1.57T27.5,33t1.58,3.92T33,38.5t3.93-1.58ZM43.2,45.3l-5.36-5.35q-1.04,0.7-2.27,1.13T33,41.5q-3.54,0-6.02-2.48T24.5,32.99t2.48-6.02t6.02-2.47t6.02,2.48T41.5,33q0,1.35-0.42,2.58t-1.13,2.27L45.3,43.2l-2.1,2.1Z\"/></svg>", "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\" height=\"48px\" width=\"48px\" fill=\"currentColor\"><path d=\"M19.15,32.5L32.5,24L19.15,15.5v17ZM24,44q-4.1,0-7.75-1.58t-6.38-4.3t-4.3-6.38T4,24q0-4.15 1.58-7.8t4.3-6.35t6.38-4.28T24,4q4.15,0 7.8,1.57t6.35,4.28t4.28,6.35T44,24q0,4.1-1.57,7.75t-4.28,6.38t-6.35,4.3T24,44Zm0-3q7.1,0 12.05-4.98T41,24q0-7.1-4.95-12.05T24,7q-7.05,0-12.02,4.95T7,24q0,7.05 4.98,12.02T24,41Zm0-17Z\"/></svg>", "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\" height=\"48px\" width=\"48px\" fill=\"currentColor\"><path d=\"M11.85,34.15H36.2L28.85,24.4l-6.5,8.5L17.7,26.6l-5.85,7.55ZM9,42q-1.2,0-2.1-0.9T6,39V9Q6,7.8 6.9,6.9T9,6H19.65q0,0.7 0,1.42t0,1.58H9V39H39V25.4l3,3V39q0,1.2-0.9,2.1T39,42H9ZM24,24Zm19.75,1.9L37.1,19.25q-1.05,0.7-2.08,1.02T32.6,20.6q-3.5,0-5.9-2.4t-2.4-5.9t2.4-5.9T32.6,4t5.9,2.4t2.4,5.9q0,1.4-0.4,2.65t-1.1,2.3l6.5,6.5L43.75,25.9ZM32.6,17.6q2.3,0 3.8-1.5t1.5-3.8T36.4,8.5T32.6,7T28.8,8.5t-1.5,3.8t1.5,3.8t3.8,1.5Z\"/></svg>"]
+const art=["<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\" height=\"48px\" width=\"48px\" fill=\"currentColor\"><path d=\"M16.05,33.25Q16.5,32.8 16.5,32.2t-0.45-1.05T15,30.7t-1.05,0.45T13.5,32.2t0.45,1.05T15,33.7t1.05-0.45Zm0-8.2Q16.5,24.6 16.5,24t-0.45-1.05T15,22.5t-1.05,0.45T13.5,24t0.45,1.05T15,25.5t1.05-0.45Zm0-8.2Q16.5,16.4 16.5,15.8t-0.45-1.05T15,14.3t-1.05,0.45T13.5,15.8t0.45,1.05T15,17.3t1.05-0.45ZM21.6,33.7H33.8v-3H21.6v3Zm0-8.2H33.8v-3H21.6v3Zm0-8.2H33.8v-3H21.6v3ZM9,42q-1.2,0-2.1-0.9T6,39V9Q6,7.8 6.9,6.9T9,6H39q1.2,0 2.1,0.9T42,9V39q0,1.2-0.9,2.1T39,42H9Zm0-3H39V9H9V39ZM9,9V39V9Z\"/></svg>", "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\" height=\"48px\" width=\"48px\" fill=\"currentColor\"><path d=\"M24,24ZM9,42q-1.2,0-2.1-0.9T6,39V9Q6,7.8 6.9,6.9T9,6H27.25q0,0.64 0,1.39t0,1.61H9V39H39V20.75q0.86,0 1.61,0t1.39,0V39q0,1.2-0.9,2.1T39,42H9Zm3-8.1H36l-7.2-9.6l-6.35,8.35l-4.7-6.2L12,33.9ZM34.65,17.75V13.4h-4.4v-3h4.4V6h3v4.4H42v3H37.65v4.35h-3Z\"/></svg>", "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\" height=\"48px\" width=\"48px\" fill=\"currentColor\"><path d=\"M11.6,43.95q2.85,0 4.95-1.55t3.1-4.1t1.97-3.97t3.68-3.58q3.3-2.65 4.75-5.65t1.45-7.3q0-6-3.8-9.83T17.9,4.15q-5.9,0-9.78,3.67T4,17.2H7q0.25-4.4 3.28-7.22T17.9,7.15q4.5,0 7.55,3.08T28.5,17.8q0,3.6-1.4,6.23T22.45,29.1q-1.95,1.45-3.13,3.15t-2.23,4.2q-0.85,2.1-2.23,3.3t-3.27,1.2q-1.75,0-3.03-1.2T7.05,36.8h-3q0.25,3 2.4,5.08t5.15,2.08ZM21.2,21.1q1.35-1.35 1.35-3.3T21.2,14.45t-3.3-1.4t-3.35,1.4t-1.4,3.35t1.4,3.3t3.35,1.35t3.3-1.35Zm16.15,7.55L35,26.35q1-1.95 1.5-4.13T37,17.7t-0.5-4.53T35.05,9.05l2.3-2.3q1.3,2.45 1.98,5.17T40,17.65T39.33,23.4t-1.98,5.25Zm5.85,5.7L40.95,32.2q1.9-3.15 2.98-6.8T45,17.8q0-4-1.07-7.67T40.9,3.3l2.25-2.2q2.35,3.6 3.6,7.83T48,17.8q0,4.6-1.25,8.78T43.2,34.35Z\"/></svg>"]
 function photo(i){
  const p=profiles[i]
  largePhoto.src=photoURL(p);largePhoto.alt=photoName.textContent=p.bird[4]
@@ -281,10 +289,41 @@ function fieldToggle(el){
  block.hidden=!block.hidden
  el.setAttribute('aria-expanded',String(!block.hidden))
 }
+const recording=document.getElementById('callAudio')
+function stopCall(){
+ recording.pause()
+ recording.removeAttribute('src')
+ recording.load()
+}
+callBox.addEventListener('close',stopCall)
+function playCall(id){
+ const sample=birdCalls[id]
+ if(!sample)return
+ const [xc,url,kind,author,licence]=sample
+ window.speechSynthesis?.cancel()
+ callName.textContent=birds[id][4]
+ callCredit.textContent=kind+' · '+author
+ callSource.textContent='Xeno-canto · XC'+xc+' ↗'
+ callSource.href='https://xeno-canto.org/'+xc
+ callLicence.href=licence
+ callLicence.textContent='CC '+licence.split('/').slice(-3,-1).join(' ').toUpperCase()+' ↗'
+ callMessage.textContent=''
+ callBox.showModal()
+ recording.src=url
+ recording.play().catch(e=>{
+  if(!callBox.open||e.name==='AbortError')return
+  callMessage.textContent=e.name==='NotAllowedError'?'Press play to listen.':'Recording unavailable. Try the original recording below.'
+ })
+}
+function callControl(id){
+ const available=!!birdCalls[id]
+ const label=available?'Play bird call':'Bird call unavailable'
+ return '<button title="'+label+'" aria-label="'+label+'" '+(available?'onclick="playCall('+id+')"':'disabled')+'>'+art[2]+'</button>'
+}
 function identity(b){
  const i=lookup.get(b),p=profiles[i]
- return '<button class=thumb onclick="photo('+i+')" aria-label="Enlarge photo of '+b[4]+'"><img loading=lazy src="'+photoURL(p)+'" referrerpolicy="no-referrer" alt="'+b[4]+'"></button><h3>'+b[4]+'</h3><i>'+b[1]+'</i>'+sound(b)+
- '<div class=actions><button title="Field marks" aria-label="Field marks" aria-expanded=false onclick="fieldToggle(this)">'+art[0]+'</button><button title="Listen in Cantonese" aria-label="Listen in Cantonese" onclick="say('+p.id+',this)">'+art[1]+'</button><a target=_blank rel=noopener title="Photos and guide" aria-label="Photos and guide" href="'+p.url+'">'+art[2]+'</a></div><div class=muted role=status></div><div class=notes hidden><p>'+p.tip+'</p><p class=muted>'+p.check+'</p></div>'
+ return '<button class=thumb onclick="photo('+i+')" aria-label="Enlarge photo of '+b[4]+'"><img loading=lazy decoding=async src="'+photoURL(p)+'" referrerpolicy="no-referrer" alt="'+b[4]+'"></button><h3>'+b[4]+'</h3><i>'+b[1]+'</i>'+sound(b)+
+ '<div class=actions><button title="Notes" aria-label="Notes" aria-expanded=false onclick="fieldToggle(this)">'+art[0]+'</button><a target=_blank rel=noopener title="Images" aria-label="Images" href="'+p.url+'">'+art[1]+'</a>'+callControl(p.id)+'</div><div class=muted role=status></div><div class=notes hidden><p>'+p.tip+'</p><p class=muted>'+p.check+'</p></div>'
 }
 function catalog(limit=20){
  const clean=x=>x.toLowerCase().replace(/[0-9\s’'-]/g,'')
@@ -324,7 +363,7 @@ function compare(p){
   if(y==null)return add(n,'Unrecorded',x==null?null:name(x),'unseen',0)
   let near=labels[i]?Math.abs(labels[i].indexOf(name(x))-labels[i].indexOf(name(y)))===1:
     related[i]?.some(pair=>pair.includes(x)&&pair.includes(y))
-  add(n,name(y),x==null?null:name(x),name(x)===name(y)?'match':near?'close':'different',[1,2,4,1,1,3,2,1,2,1,2,3][i])
+  add(n,name(y),x==null?null:name(x),name(x)===name(y)?'match':near?'close':'different',weights[i])
  })
  zones.forEach((z,i)=>{
   let a=colors[i].map(family),b=p.c[i]
@@ -350,17 +389,129 @@ function settingsTable(rows){
 function more(limit,n,fn){
  return limit>=n?'':'<button class=more onclick="'+fn+'('+(limit+20)+')">Show more · '+limit+' of '+n+'</button>'
 }
+// A score of 2 is exact, 1 close, 0 different and -1 unrecorded.
+const weights=[1,2,4,1,1,3,2,1,2,1,2,3]
+const bucket=(i,v)=>labels[i]?Math.round(4*v/(entries[i][1].length-1)):v
+const traitScores=entries.map(([,opts],i)=>(labels[i]||opts).map((_,x)=>
+ Int8Array.from(profiles,p=>{
+  if(p.t[i]==null)return -1
+  const y=bucket(i,p.t[i])
+  if(x===y)return 2
+  return (labels[i]?Math.abs(x-y)===1:related[i]?.some(pair=>pair.includes(x)&&pair.includes(y)))?1:0
+ })))
+const colourScores=zones.map((_,i)=>Object.fromEntries(Object.keys(palette).map(c=>{
+ const near=Object.keys(palette).filter(k=>closeColours.some(g=>g.includes(c)&&Math.abs(g.indexOf(k)-g.indexOf(c))===1))
+ return [c,Int8Array.from(profiles,p=>{
+  const b=p.c[i]
+  return !b.length?-1:b.includes(c)?2:b.some(k=>near.includes(k))?1:0
+ })]
+})))
+const ranking=profiles.map((p,i)=>({i,p}))
+let colourInputs,colourKey,rankKey,revision=0
+function scoreBirds(){
+ const values=chosen.map((v,i)=>v==null?null:bucket(i,v))
+ const key=JSON.stringify(colors)
+ if(key!==colourKey){
+  colourKey=key
+  colourInputs=colors.map((patch,i)=>{
+   if(!patch.length)return null
+   const tables=patch.map(c=>colourScores[i][family(c)])
+   return tables.length===1?tables[0]:tables.reduce((a,b)=>a.map((v,k)=>Math.max(v,b[k])))
+  })
+ }
+ const next=[lengthCm,...values,key].join('|')
+ if(rankKey===next)return false
+ rankKey=next
+ revision++
+ const clues=[]
+ values.forEach((v,i)=>{if(v!=null)clues.push([traitScores[i][v],weights[i]])})
+ colourInputs.forEach(table=>{if(table)clues.push([table,2])})
+ for(const r of ranking){
+  let score=0,match=0,close=0,different=0
+  const d=Math.max(0,r.p.lo-lengthCm,lengthCm-r.p.hi)
+  r.level=lengthCm==null?'unseen':!d?'match':d<=.2*lengthCm?'close':'different'
+  if(r.level==='match'){score=6;match++}
+  else if(r.level==='close'){score=3;close++}
+  else if(r.level==='different')different++
+  for(let j=0;j<clues.length;j++){
+   const c=clues[j],v=c[0][r.i]
+   if(v===2){match++;score+=2*c[1]}
+   else if(v===1){close++;score+=c[1]}
+   else if(v===0)different++
+  }
+  r.score=score;r.match=match;r.close=close;r.different=different
+ }
+ ranking.sort((a,b)=>b.score-a.score||b.match-a.match||a.i-b.i)
+ return true
+}
+const frequency=colourScores.map(table=>Object.fromEntries(Object.entries(table).map(([c,s])=>[c,s.reduce((n,v)=>n+(v===2),0)])))
+// Reuse recent cards and their image elements. Native lazy loading and HTTP caching still apply.
+const cardCache=new Map()
+function updateTable(card){
+ if(!card.details.open||card.version===revision)return
+ const html=settingsTable(compare(card.p).rows)
+ if(card.lastHTML!==html){card.table.innerHTML=html;card.lastHTML=html}
+ card.version=revision
+}
+function getCard(r){
+ const {p,i}=r
+ let card=cardCache.get(i)
+ if(card)cardCache.delete(i)
+ else{
+  const el=document.createElement('article')
+  const bars=p.c.map((cs,j)=>'<span title="'+zones[j]+' · '+cs.join('/')+'" style="background:'+palette[cs[0]]+'"></span>').join('')
+  el.innerHTML='<div class=row><small>'+rangeText(p)+' · '+nearest((p.lo+p.hi)/2)[0]+'</small><div class=bar>'+bars+'</div></div>'+identity(p.bird)+
+   '<details class=allSettings data-id="'+i+'"><summary class=tally title="All settings"><span class=match></span><span class=close></span><span class=different></span></summary><div class=tableSlot></div></details><button class=primary onclick="loadBird('+i+')">Try settings</button>'
+  card={p,el,details:el.querySelector('details'),table:el.querySelector('.tableSlot'),counts:el.querySelectorAll('.tally span'),length:el.querySelector('small')}
+  card.details.addEventListener('toggle',()=>updateTable(card))
+ }
+ cardCache.set(i,card)
+ if(card.length.className!==r.level)card.length.className=r.level
+ for(const [j,name] of ['match','close','different'].entries()){
+  if(card[name]!==r[name]){
+   card[name]=r[name]
+   card.counts[j].textContent=r[name]+' '+name
+  }
+ }
+ updateTable(card)
+ return card.el
+}
+let renderedLimit=0,lastRank=-Infinity,rankTimer=0
+function queueRank(){
+ if(rankTimer)return
+ const delay=100-(performance.now()-lastRank)
+ if(delay<=0)rank()
+ else rankTimer=setTimeout(()=>rank(),delay)
+}
 function rank(limit=20){
- const opened=new Set([...results.querySelectorAll('details[open]')].map(el=>el.dataset.id))
- let a=profiles.map((p,i)=>({p,i,...compare(p)})).sort((a,b)=>b.score-a.score||b.counts.match-a.counts.match)
- let total=lengthCm!=null||chosen.some(x=>x!=null)||colors.some(c=>c.length)
- heading.textContent=total?'Closest matches':'Species cards'
- if(limit===20)results.scrollTop=0
- results.innerHTML=a.slice(0,limit).map(({p,i,rows,counts:c})=>{
- const tally='<summary class=tally title="All settings"><span class=match>'+c.match+' match</span><span class=close>'+c.close+' close</span><span class=different>'+c.different+' different</span></summary>'
- const details='<details data-id="'+i+'" '+(opened.has(String(i))?'open':'')+' class=allSettings>'+tally+settingsTable(rows)+'</details>'
- return '<article><div class=row><small class="'+rows[0].level+'">'+rangeText(p)+' · '+nearest((p.lo+p.hi)/2)[0]+'</small><div class=bar>'+p.c.map((cs,j)=>'<span title="'+zones[j]+' · '+cs.join('/')+'" style="background:'+palette[cs[0]]+'"></span>').join('')+'</div></div>'+identity(p.bird)+details+'<button class=primary onclick="loadBird('+i+')">Try settings</button></article>'
- }).join('')+more(limit,a.length,'rank')
+ clearTimeout(rankTimer);rankTimer=0
+ lastRank=performance.now()
+ const changed=scoreBirds()
+ if(!changed&&limit===renderedLimit)return
+ const active=lengthCm!=null||chosen.some(x=>x!=null)||colors.some(c=>c.length)
+ const title=active?'Closest matches':'Species cards'
+ if(heading.textContent!==title)heading.textContent=title
+ const top=ranking[0]
+ const tied=ranking.findIndex(r=>r.score!==top.score||r.match!==top.match)
+ const extra=(tied===-1?ranking.length:tied)-1
+ const preview=active&&top.score>0?top.p.bird[4]+(extra?' · +'+extra+' tied':'')+'  ›':''
+ if(liveBird.textContent!==preview){liveBird.textContent=preview;liveBird.hidden=!preview}
+ const visible=ranking.slice(0,limit).map(getCard)
+ const keep=new Set(visible)
+ for(const el of [...results.children]){
+  if(!keep.has(el)&&!el.classList.contains('more'))el.remove()
+ }
+ let cursor=results.firstElementChild
+ for(const el of visible){
+  if(el===cursor)cursor=cursor.nextElementSibling
+  else results.insertBefore(el,cursor)
+ }
+ if(limit!==renderedLimit){
+  results.querySelector('.more')?.remove()
+  results.insertAdjacentHTML('beforeend',more(limit,ranking.length,'rank'))
+  renderedLimit=limit
+ }
+ while(cardCache.size>Math.max(64,limit))cardCache.delete(cardCache.keys().next().value)
 }
 function theme(dark){
  document.documentElement.classList.toggle('dark',dark)
