@@ -36,28 +36,25 @@ function stepTo(n){
  if(n===3)cluePanel.open=true
  window.scrollTo(0,0)
 }
-function page(n){birdToggle.setAttribute("aria-expanded",String(!n&&idview.dataset.step!=="4"));idview.hidden=!!n;names.hidden=!n;document.querySelectorAll('nav button').forEach((b,i)=>b.classList.toggle('on',n==i));if(n)catalog();scrollTo(0,0)}
-function resetAll(){stepTo(0);colors=zones.map(()=>[]);chosen=entries.map(()=>null);controls();setSize(null)}
+function page(n){birdToggle.setAttribute("aria-expanded",String(!n&&idview.dataset.step!=="4"));idview.hidden=!!n;names.hidden=!n;document.querySelectorAll('nav [data-page]').forEach((b,i)=>b.classList.toggle('on',n==i));if(n)catalog();scrollTo(0,0)}
+function resetAll(){if(idview.hidden)page(0);stepTo(0);colors=zones.map(()=>[]);chosen=entries.map(()=>null);controls();setSize(null)}
 function setSize(x,drag=false){
  lengthCm=x;if(!drag)size.value=sizePosition(x??middleSize);
- useSize.textContent=x==null?'Use 32 cm':'Clear size'
-
- useSize.onclick=()=>setSize(lengthCm==null?middleSize:null)
- sz.textContent=x?'≈ '+Math.round(x)+' cm  ×':'32 cm · unset'
+ sz.textContent=x?'≈ '+Math.round(x)+' cm':'32 cm · unset'
  sz.textContent=nearest(x??middleSize)[0]+' · '+sz.textContent
- size.setAttribute('aria-valuetext',sz.textContent+' '+nearest(x??middleSize)[0])
+ size.setAttribute('aria-valuetext',sz.textContent)
  if(drag)scheduleDraw();else finishDrag()
 }
 function controls(){
  const html=entries.map(([n,opts],i)=>{
   const sliding=!!labels[i],max=opts.length-1,pos=chosen[i]??max/2
-  const label=sliding?description(i,pos)+(chosen[i]==null?' · unset':' ×'):''
+  const label=sliding?description(i,pos)+(chosen[i]==null?' · unset':''):''
   const slider=sliding?'<input type=range aria-label="'+n+'" aria-valuetext="'+label+'" min=0 max="'+max+'" step="0.01" value="'+pos+'" oninput="slide(this,'+i+')" onchange="finishDrag()">':''
   const buttons=(labels[i]||opts).map((o,j)=>{
    const value=sliding?max*j/4:j,active=chosen[i]!=null&&(sliding?description(i,pos)===o:chosen[i]===j)
    return '<button aria-pressed="'+active+'" class="'+(active?'on':'')+'" onclick="choose('+i+','+value+')">'+o+'</button>'
   }).join('')
-  return '<div class=control><label>'+n+(sliding?'<button class=minor onclick="choose('+i+',null)">'+label+'</button>':'')+'</label>'+slider+'<div class="'+(sliding?'scale':'wrap')+'">'+buttons+'</div></div>'
+  return '<div class=control><label>'+n+(sliding?'<output>'+label+'</output>':'')+'</label>'+slider+'<div class="'+(sliding?'scale':'wrap')+'">'+buttons+'</div></div>'
  })
  shape.innerHTML=html.slice(0,9).join('');context.innerHTML=html.slice(9).join('')
  paintSwatches()
@@ -201,7 +198,7 @@ function applyRGB(){
 function slide(el,i){
  chosen[i]=+el.value
  let text=description(i,chosen[i])
- el.parentElement.querySelector('.minor').textContent=text+' ×'
+ el.parentElement.querySelector('output').textContent=text
  el.setAttribute('aria-valuetext',text)
  el.parentElement.querySelectorAll('.scale button').forEach(b=>{b.classList.toggle('on',text===b.textContent);b.setAttribute('aria-pressed',String(text===b.textContent))})
  scheduleDraw()
