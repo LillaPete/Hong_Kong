@@ -4,7 +4,8 @@ function blend(values,x){
  const j=Math.floor(x)
  return values[j]+(values[Math.ceil(x)]-values[j])*(x-j)
 }
-let angle=.58,hit,view
+const angle=.58
+let hit,view
 // Orthographic projection of rotated ellipsoids. Retain front surface for picking.
 function model(){
  hit=new Int8Array(W*H).fill(-1)
@@ -95,12 +96,59 @@ function model(){
  for(let args of shapes)render(...args)
  return shade
 }
+// Walk the projected silhouette. Internal borders never enter this graph.
+function silhouette(){
+ const edges=new Map(),stride=W+1,path=new Path2D()
+ function edge(a,b){
+  const list=edges.get(a)
+  if(list)list.push(b)
+  else edges.set(a,[b])
+ }
+ for(let k=0;k<hit.length;k++){
+  if(hit[k]<0)continue
+  let a=k+Math.floor(k/W)
+  if(hit[k-W]<0)edge(a,a+1)
+  if(hit[k+1]<0)edge(a+1,a+1+stride)
+  if(hit[k+W]<0)edge(a+1+stride,a+stride)
+  if(hit[k-1]<0)edge(a+stride,a)
+ }
+ for(const start of edges.keys())while(edges.has(start)){
+  const ring=[]
+  let p=start
+  do{
+   ring.push([p%stride,Math.floor(p/stride)])
+   const out=edges.get(p)
+   const q=out.pop()
+   if(!out.length)edges.delete(p)
+   p=q
+  }while(p!==start)
+  if(ring.length<10)continue
+  // Average short arcs and convert a periodic cubic B-spline to Bézier segments.
+  const n=Math.max(5,Math.round(ring.length/(W/160)))
+  const knots=Array.from({length:n},(_,i)=>{
+   let a=Math.floor(i*ring.length/n),b=Math.floor((i+1)*ring.length/n),x=0,y=0
+   for(let j=a;j<b;j++){x+=ring[j][0];y+=ring[j][1]}
+   return [x/(b-a),y/(b-a)]
+  })
+  for(let i=0;i<n;i++){
+   const [x,y]=knots[i],[u,v]=knots[(i+1)%n],[s,t]=knots[(i+2)%n]
+   if(!i){
+    const [a,b]=knots[n-1]
+    path.moveTo((a+4*x+u)/6,(b+4*y+v)/6)
+   }
+   path.bezierCurveTo((2*x+u)/3,(2*y+v)/3,(x+2*u)/3,(y+2*v)/3,(x+4*u+s)/6,(y+4*v+t)/6)
+  }
+  path.closePath()
+ }
+ return path
+}
+let outline
 let shade,last
 let tmp,im,cx,paintKey
 function draw(drag=false){
  W=drag?480:960;H=drag?285:570
  const key=[W,angle,...chosen.slice(0,9),chosen[11]===2].join('|')
- if(last!==key){shade=model();last=key}
+ if(last!==key){shade=model();outline=silhouette();last=key}
  const paint=key+JSON.stringify(colors)
  if(paint!==paintKey){
  if(!tmp||tmp.width!==W){tmp=document.createElement('canvas');tmp.width=W;tmp.height=H;cx=tmp.getContext('2d');im=cx.createImageData(W,H)}
@@ -109,7 +157,7 @@ function draw(drag=false){
  let rgb=colors.map(cs=>cs.map(c=>parseInt(palette[c].slice(1).replace(/^(.)(.)(.)$/, "$1$1$2$2$3$3"),16)))
  for(let k=0;k<hit.length;k++){
  let n=hit[k];if(n<0)continue
- let edge=hit[k-2]!=n||hit[k+2]!=n||hit[k-2*W]!=n||hit[k+2*W]!=n
+ let edge=(hit[k-1]>=0&&hit[k-1]!==n)||(hit[k+1]>=0&&hit[k+1]!==n)||(hit[k-W]>=0&&hit[k-W]!==n)||(hit[k+W]>=0&&hit[k+W]!==n)
  let group=rgb[n],color=group?.[Math.floor(k%W/(18*W/960))%group.length]
  for(let m=0;m<3;m++)data[k*4+m]=n==11?22:n==12?255:edge?48:color==null?shade[k]+26:((color>>(16-m*8))&255)+shade[k]-105
  data[k*4+3]=n>=11?255:edge?205:color==null?128:230
@@ -137,6 +185,20 @@ function draw(drag=false){
  ][type]
  ctx.stroke(new Path2D(path));ctx.restore()
  view=[480*(1-scale),285*(1-scale)+12,scale];ctx.drawImage(tmp,view[0],view[1],960*scale,570*scale)
- rotate.textContent=angle?'Side view':'¾ view';comp.textContent='Outline · '+title
+ ctx.save()
+ ctx.translate(view[0],view[1])
+ const factor=scale*960/W
+ ctx.scale(factor,factor)
+ ctx.lineJoin='round'
+ if(document.documentElement.classList.contains('dark')){
+  ctx.strokeStyle='#8a9891'
+  ctx.lineWidth=8/factor
+  ctx.stroke(outline)
+ }
+ ctx.lineWidth=4.5/factor
+ ctx.strokeStyle='#000'
+ ctx.stroke(outline)
+ ctx.restore()
+ comp.textContent='Outline · '+title
 }
 bird.onclick=e=>{if(W!==960)draw();let r=bird.getBoundingClientRect(),x=Math.floor(((e.clientX-r.left)*W/r.width-view[0])/view[2]),y=Math.floor(((e.clientY-r.top)*H/r.height-view[1])/view[2]);if(x<0||x>=W||y<0||y>=H)return;let n=hit[y*W+x];if(n>=0)pick(n>10?1:n)}

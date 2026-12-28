@@ -95,3 +95,41 @@ article .sound{clear:both;padding-top:5px}
 }
 @media(max-width:365px){b.logo{font-size:15px}.scale button{font-size:10.5px}header div{gap:3px}nav button{font-size:12px}}
 @media(orientation:landscape) and (max-height:520px){.board canvas{max-height:48svh}}
+/* Field lighting and the observation comparison */
+:root{--yes:#116839;--maybe:#925400;--no:#ac302b;--unknown:#62716c;--rule:#d9e3dc}
+#night{display:grid;place-items:center;width:44px;height:44px;flex-shrink:0;background:#214940;color:#ebf2e6;border-color:#68867e;padding:0}
+#night svg{width:21px;height:21px}
+.dark #night .moon,html:not(.dark) #night .sun{display:none}
+@media(max-width:420px){header div{gap:4px}nav button{font-size:13px;padding-inline:5px}b.logo{font-size:16px}}
+@media(max-width:360px){header b.logo{font-size:0}header b.logo:after{content:'米埔';font-size:17px}nav button{font-size:12px;padding-inline:4px}}
+.tally{display:flex;flex-wrap:wrap;gap:4px 13px;font-size:14px;font-weight:650;margin:8px 0 12px;font-variant-numeric:tabular-nums}
+.compareHeader,.compareLine{display:grid;grid-template-columns:1fr .95fr .95fr;gap:7px;align-items:center;border-top:1px solid var(--rule);padding:10px 0;font-size:14px;overflow-wrap:anywhere}
+.compareHeader{font-size:12px;font-weight:700;color:var(--unknown)}
+.compareLine small{display:block;font-size:11px;letter-spacing:.3px;text-transform:none;color:inherit}
+.compareLine b{font-weight:600}
+.comparison h4{margin:14px 0 8px}
+.match{color:var(--yes)}.close{color:var(--maybe)}.different{color:var(--no)}.unseen{color:var(--unknown)}
+html.dark{color-scheme:dark;background:#060908;--yes:#78c294;--maybe:#d5a35c;--no:#e48079;--unknown:#87948e;--rule:#26312d}
+.dark body{background:#060908;color:#b7c4bc}
+.dark header,.dark #dock{background:#090e0d;color:#b6c8bc;box-shadow:none}
+.dark header{border-bottom:1px solid var(--rule)}
+.dark :is(.box,article,dialog,dialog .row,#search){background:#0e1412;color:#b7c4bc;border-color:#26342e}
+.dark #results article:first-child{border-color:#40584b}
+.dark :is(button,select,.scale button,.control label button.minor,#night){background:#161f1b;color:#b4c4ba;border-color:#31433a}
+.dark :is(.primary,button.on,#dock button.on,#birdToggle,nav button.on,.scale button.on,.control .wrap button.on,#paints button.on){background:#264738;color:#c4d9c9;border-color:#496d58}
+.dark #birdToggle svg path:last-child{stroke:#264738}
+.dark :is(.muted,i,em,.sound span,small:not(.match,.close,.different,.unseen),#ref,.control output){color:#94a49b}
+.dark .compareLine small{color:inherit}
+.dark :is(a,.sound a,strong){color:#90bda4}
+.dark :is(details,.control){border-color:var(--rule)}
+.dark .board{background:radial-gradient(#1b2421,#0e1512);box-shadow:none;border:1px solid #24302a}
+.dark .board canvas{filter:brightness(.78)}
+.dark .thumb,.dark #largePhoto{background:#0a0f0d}
+.dark .thumb img,.dark #largePhoto{filter:brightness(.68)}
+.dark .dot{border-color:#647069}
+.dark dialog::backdrop{background:#000b}
+.dark input[type=range]{accent-color:#769f85}
+.dark input[type=range]::-webkit-slider-runnable-track{background:#33493e;border-radius:10px}
+.dark input[type=range]::-webkit-slider-thumb{background:#87a997;border-color:#294437;box-shadow:none}
+.dark :focus-visible{outline:2px solid #7ab79c;outline-offset:2px}
+@media(max-width:380px){.compareLine{font-size:13px}.tally{gap:8px;font-size:13px}}

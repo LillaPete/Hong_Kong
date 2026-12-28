@@ -108,18 +108,68 @@ function catalog(){
 function loadBird(i){
  let p=profiles[i];colors=p.c.map(x=>x.slice());chosen=p.t.slice();controls();setSize(Math.round((p.lo+p.hi)/2));results.scrollTop=0;stepTo(2)
 }
-function rank(){
- let a=profiles.map((p,i)=>{
- let score=0,yes=[],no=[]
- function add(ok,n,w){(ok?yes:no).push(n);if(ok)score+=w}
- if(lengthCm){let diff=Math.max(0,p.lo-lengthCm,lengthCm-p.hi)/lengthCm;add(diff<.2,'Size',0);score+=3*Math.exp(-diff*4)}
- chosen.forEach((v,j)=>{if(v!=null)add(Math.round(v)==p.t[j],entries[j][0],[1,2,4,1,1,3,2,1,2,1,2,3][j])})
- colors.forEach((cs,j)=>{if(cs.length)add(cs.some(c=>p.c[j].includes(c)),zones[j],2)})
- return {p,i,score,yes,no}
- }).sort((a,b)=>b.score-a.score)
- let total=a[0].yes.length+a[0].no.length
- heading.textContent=total?'Closest examples':'Example cards'
- info.textContent=total?'Ranked by your '+total+' clues. Bill shape carries extra weight. Counts show agreements, not probabilities.':'Try a card to see all its settings, or start with a single clue. Tap a Chinese character for pronunciation help.'
- results.scrollTop=0;results.innerHTML=a.map(({p,i,yes,no})=>'<article><div class=row><small>'+p.lo+'–'+p.hi+' cm · '+nearest((p.lo+p.hi)/2)[0]+'</small><div class=bar>'+p.c.map((cs,j)=>'<span title="'+zones[j]+' · '+cs.join('/')+'" style="background:'+palette[cs[0]]+'"></span>').join('')+'</div></div>'+identity(p.bird)+(total?'<p><strong>'+yes.length+' / '+total+' agree</strong> '+(no.length?' · Check '+no.join(', '):'')+'</p>':'')+'<p>'+p.tip+'</p><p class=muted>'+p.check+'</p><div class=row><button class=primary onclick="loadBird('+i+')">Try settings</button><a target=_blank href="https://avifauna.hkbws.org.hk/species/'+p.url+'">Photos & guide ↗</a></div><details><summary>All settings</summary>'+entries.map(([n,opts],j)=>'<div class=row>'+n+'<strong>'+(labels[j]?description(j,p.t[j]):opts[p.t[j]])+'</strong></div>').join('')+'<hr>'+zones.map((z,j)=>'<div class=row>'+z+'<span>'+p.c[j].map(dot).join('')+p.c[j].join(' / ')+'</span></div>').join('')+'</details></article>').join('')
+const related={
+ 2:[[0,2],[0,4],[0,5],[6,7]],
+ 5:[[0,1],[2,3]],
+ 7:[[1,4],[2,4]],
+ 8:[[1,2],[2,3]],
+ 9:[[1,4],[3,5],[4,5]],
+ 10:[[4,5],[5,6],[4,8]]
 }
+const closeColours=[['Black','Grey','White'],['Brown','Buff','Yellow'],['Brown','Chestnut','Red','Pink'],['Red','Orange','Yellow'],['Purple','Blue','Green'],['Chestnut','Orange']]
+function compare(p){
+ const rows=[]
+ function add(label,expected,observed,level,weight){
+  rows.push({label,expected,observed,level:observed==null?'unseen':level,weight})
+ }
+ const d=Math.max(0,p.lo-lengthCm,lengthCm-p.hi)
+ add('Length',p.lo+'–'+p.hi+' cm',lengthCm==null?null:Math.round(lengthCm*10)/10+' cm',d===0?'match':d<=.2*lengthCm?'close':'different',3)
+ entries.forEach(([n,opts],i)=>{
+  let x=chosen[i],y=p.t[i],name=v=>labels[i]?description(i,v):opts[v]
+  let near=labels[i]?Math.abs(labels[i].indexOf(name(x))-labels[i].indexOf(name(y)))===1:
+    related[i]?.some(pair=>pair.includes(x)&&pair.includes(y))
+  add(n,name(y),x==null?null:name(x),name(x)===name(y)?'match':near?'close':'different',[1,2,4,1,1,3,2,1,2,1,2,3][i])
+ })
+ zones.forEach((z,i)=>{
+  let a=colors[i],b=p.c[i]
+  let same=a.some(c=>b.includes(c))
+  let near=a.some(c=>b.some(k=>closeColours.some(group=>group.includes(c)&&Math.abs(group.indexOf(k)-group.indexOf(c))===1)))
+  add(z,b.join(' / '),a.length?a.join(' / '):null,same?'match':near?'close':'different',2)
+ })
+ const counts={match:0,close:0,different:0,unseen:0}
+ let score=0
+ for(const r of rows){
+  counts[r.level]++
+  score+=r.weight*(r.level==='match'?1:r.level==='close'?.5:0)
+ }
+ return {rows,counts,score}
+}
+function settingsTable(rows){
+ return '<div class="comparison"><div class="compareHeader"><span>Setting</span><span>Yours</span><span>Bird</span></div>'+rows.map(({label,expected,observed,level},j)=>
+  (j===13?'<h4>Colours</h4>':'')+'<div class="compareLine '+level+'"><div>'+label+'<small>'+({match:'Match',close:'Close',different:'Different',unseen:'Unseen'})[level]+'</small></div><span>'+(observed??'—')+'</span><b>'+expected+'</b></div>').join('')+'</div>'
+}
+function rank(){
+ const opened=new Set([...results.querySelectorAll('details[open]')].map(el=>el.dataset.id))
+ let a=profiles.map((p,i)=>({p,i,...compare(p)})).sort((a,b)=>b.score-a.score||b.counts.match-a.counts.match)
+ let total=24-a[0].counts.unseen
+ heading.textContent=total?'Closest examples':'Example cards'
+ info.textContent=total?'Using '+total+(total===1?' clue. ':' clues. ')+'Close matches get half credit. Bill shape carries extra weight. Grey settings are ignored.':'Try a card to see its settings, or start with a single clue. Unseen settings stay grey.'
+ results.scrollTop=0
+ results.innerHTML=a.map(({p,i,rows,counts:c})=>{
+ const tally=total?'<div class=tally><span class=match>'+c.match+' match</span><span class=close>'+c.close+' close</span><span class=different>'+c.different+' different</span></div>':''
+ const details='<details data-id="'+i+'" '+(opened.has(String(i))?'open':'')+'><summary>All settings</summary>'+settingsTable(rows)+'</details>'
+ return '<article><div class=row><small class="'+rows[0].level+'">'+p.lo+'–'+p.hi+' cm · '+nearest((p.lo+p.hi)/2)[0]+'</small><div class=bar>'+p.c.map((cs,j)=>'<span title="'+zones[j]+' · '+cs.join('/')+'" style="background:'+palette[cs[0]]+'"></span>').join('')+'</div></div>'+identity(p.bird)+tally+'<p>'+p.tip+'</p><p class=muted>'+p.check+'</p><div class=row><button class=primary onclick="loadBird('+i+')">Try settings</button><a target=_blank href="https://avifauna.hkbws.org.hk/species/'+p.url+'">Photos & guide ↗</a></div>'+details+'</article>'
+ }).join('')
+}
+function theme(dark){
+ document.documentElement.classList.toggle('dark',dark)
+ const control=document.getElementById('night')
+ control.setAttribute('aria-pressed',String(dark))
+ control.title=dark?'Switch to light mode':'Switch to dark mode'
+ control.setAttribute('aria-label',control.title)
+ document.querySelector('meta[name=theme-color]').content=dark?'#090e0d':'#123d35'
+ if(chosen)draw()
+ try{localStorage.setItem('maiPoTheme',dark?'dark':'light')}catch{}
+}
+theme(document.documentElement.classList.contains('dark'))
 resetAll()
