@@ -52,11 +52,14 @@ function controls(){
   const slider=sliding?'<input type=range aria-label="'+n+'" aria-valuetext="'+label+'" min=0 max="'+max+'" step="0.01" value="'+pos+'" oninput="slide(this,'+i+')" onchange="finishDrag()">':''
   const buttons=(labels[i]||opts).map((o,j)=>{
    const value=sliding?max*j/4:j,active=chosen[i]!=null&&(sliding?description(i,pos)===o:chosen[i]===j)
-   return '<button aria-pressed="'+active+'" class="'+(active?'on':'')+'" onclick="choose('+i+','+value+')">'+o+'</button>'
+   const art=optionArt[i],name=o==='Cone'?'Conical':o
+   const attrs=art?'aria-label="'+name+'" title="'+name+'" ':''
+   return '<button '+attrs+'aria-pressed="'+active+'" class="'+(active?'on':'')+'" onclick="choose('+i+','+value+')">'+(art?optionIcon(i,j):o)+'</button>'
   }).join('')
-  return '<div class=control><label>'+n+(sliding?'<output>'+label+'</output>':'')+'</label>'+slider+'<div class="'+(sliding?'scale':'wrap')+'">'+buttons+'</div></div>'
+  return '<div class=control><label>'+n+(sliding?'<output>'+label+'</output>':'')+'</label>'+slider+'<div role="group" aria-label="'+n+'" class="'+(sliding?'scale':'tiles'+(optionArt[i]?' illustrated':''))+'">'+buttons+'</div></div>'
  })
  shape.innerHTML=html.slice(0,9).join('');context.innerHTML=html.slice(9).join('')
+ arrangeTiles(shape);arrangeTiles(context)
  paintSwatches()
 }
 const swatchRows=[[9,0,5,6,7,8],[1,2,3,10,4]]
@@ -203,7 +206,18 @@ function slide(el,i){
  el.parentElement.querySelectorAll('.scale button').forEach(b=>{b.classList.toggle('on',text===b.textContent);b.setAttribute('aria-pressed',String(text===b.textContent))})
  scheduleDraw()
 }
-function choose(i,j){chosen[i]=chosen[i]===j?null:j;controls();draw();rank()}
+function choose(i,j){
+ chosen[i]=chosen[i]===j?null:j
+ if(labels[i])controls()
+ else{
+  const panel=i<9?shape:context
+  panel.children[i%9].querySelectorAll('button').forEach((b,k)=>{
+   b.classList.toggle('on',chosen[i]===k)
+   b.setAttribute('aria-pressed',String(chosen[i]===k))
+  })
+ }
+ draw();rank()
+}
 function sound(b){
  return '<div class=sound>'+[...b[2]].map((k,i)=>'<a title="CUHK dictionary" target=_blank href="https://humanum.arts.cuhk.edu.hk/Lexis/lexi-can/'+codes[k]+'">'+k+'<span>'+b[3].split(' ')[i]+'</span></a>').join('')+'<button onclick="say('+birds.indexOf(b)+',this)">▷ Listen</button></div>'
 }
