@@ -19,9 +19,6 @@ button,a,summary,canvas{touch-action:manipulation}
  .row{flex-wrap:wrap;gap:6px}
  .top{flex-wrap:nowrap}.top button{font-size:14px;padding:6px 9px}
  .control button{font-size:14px;flex:1 0 auto}
- #parts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
- #parts button{padding:6px 1px;font-size:14px}
- #parts .dot{width:12px;height:12px;margin-right:2px}
  .board{top:env(safe-area-inset-top);margin:0 0 12px;padding-top:20px;border:1px solid #dde5dc}
  .board canvas{max-height:31vh;max-height:31svh}
  .board small{left:10px;top:6px;font-size:10px;letter-spacing:1px}
@@ -133,3 +130,77 @@ html.dark{color-scheme:dark;background:#060908;--yes:#78c294;--maybe:#d5a35c;--n
 .dark input[type=range]::-webkit-slider-thumb{background:#87a997;border-color:#294437;box-shadow:none}
 .dark :focus-visible{outline:2px solid #7ab79c;outline-offset:2px}
 @media(max-width:380px){.compareLine{font-size:13px}.tally{gap:8px;font-size:13px}}
+.board{isolation:isolate;padding:6px 3px 4px}
+.board #comp{position:static;display:block;text-align:center;font-size:10px;letter-spacing:1.1px}
+.board .swatches{display:flex;justify-content:space-around;position:relative;z-index:2}
+.board .swatches button{position:static;display:grid;place-items:center;flex:1 1 0;min-width:0;padding:0;height:44px;min-height:44px;background:transparent;border:0}
+.board .swatches button span,.unknownSample{
+ display:block;width:24px;height:24px;box-sizing:border-box;border:1px solid #8a948e;border-radius:3px;
+ background:linear-gradient(135deg,transparent 45%,#dc3939 46% 54%,transparent 55%),linear-gradient(90deg,#090909 50%,#fff 50%)
+}
+.swatches button:is(:hover,:focus-visible) span{outline:2px solid currentColor;outline-offset:2px}
+#leaders{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;color:#0b1915}
+.dark #leaders{color:#e1eee6}
+#picker{max-height:85vh;max-height:85svh;overflow:auto}
+#picker .row{position:sticky;top:-20px;background:inherit;padding:8px 0;z-index:2}
+#picker .dot{width:19px;height:19px;border-radius:3px}
+#paints{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#paints button{display:flex;align-items:center;text-align:left;min-height:44px;padding:5px;font-size:14px;overflow-wrap:anywhere}
+#paints button .dot{flex-shrink:0}
+#picker .paintActions{display:flex;gap:8px;margin:12px 0 4px}
+.paintActions button{flex:1;display:flex;justify-content:center;align-items:center;gap:7px;min-height:44px}
+#rgbPanel{border-top:1px solid var(--rule);padding-top:12px;margin-top:12px}
+#rgbPanel label{display:grid;grid-template-columns:54px 1fr 34px;align-items:center;gap:8px;font-size:14px}
+#rgbPanel output{text-align:right;font-variant-numeric:tabular-nums}
+#rgbPanel input{min-width:0}
+#rgbPanel button{width:100%;min-height:44px}
+#rgbSample{display:inline-block;width:44px;height:44px;border-radius:5px;border:1px solid #899b92}
+.rgbHead{display:flex;gap:10px;align-items:center}
+#rgbFamily{display:block}
+@media(max-width:480px){
+ #picker .row{top:-12px}
+ #paints{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .board .swatches button span{width:21px;height:21px}
+ .board canvas{max-height:24svh}
+ #idview[data-step="1"] .board canvas{max-height:36svh}
+}
+@media(max-height:670px) and (orientation:portrait){.board canvas{max-height:19svh}}
+@media(orientation:landscape) and (max-height:520px){
+ .board canvas{max-height:33svh}
+ .board #comp{display:none}
+}
+#questions .swatches button{background:transparent;border:0;box-shadow:none}
+#questions .swatches button:active span{outline:2px solid currentColor;outline-offset:2px}
+.dark .board{background:radial-gradient(#26322f,#111815)}
+.dark .board canvas{filter:brightness(.92)}
+@media(max-height:670px) and (orientation:portrait){.board canvas{max-height:23svh}}
+/* Patch controls follow a rounded perimeter, with an unobstructed centre. */
+#questions .board{padding:32px 28px;min-width:0;position:sticky}
+#questions .swatches{display:block;position:absolute;inset:0;pointer-events:none}
+#questions .swatches button{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;min-width:0;right:auto;bottom:auto;pointer-events:auto}
+#questions .swatches button span,.unknownSample{
+ width:23px;height:23px;border-radius:3px;border:1px solid #64706e;
+ background:linear-gradient(135deg,transparent 46%,#ce3232 46% 54%,transparent 54%),#030303
+}
+#questions .swatches button.hasColour span{filter:brightness(.77);opacity:.82}
+.dark #questions .swatches button.hasColour span{filter:brightness(.65);opacity:.78}
+.dark #questions .swatches button:not(.hasColour) span,.dark .unknownSample{opacity:.82}
+#questions .board canvas{width:100%;max-width:100%;height:auto;max-height:none}
+#ref{margin:10px 0 6px}
+#questions label[for=size]{font-size:15px}
+#picker .paintActions{margin-bottom:4px}
+#results .fieldNotes{margin:12px 0 0;padding:10px 0}
+.fieldNotes p:first-of-type{margin-top:10px}
+@media (max-width:790px),(max-width:970px) and (max-height:520px){
+ #questions .board{margin:0 0 12px;padding:30px 20px}
+ #questions .swatches button span{width:20px;height:20px}
+ #questions .board canvas{max-height:26svh;width:auto}
+ #idview[data-step="1"] #questions .board canvas{max-height:42svh}
+}
+@media (max-height:620px) and (orientation:portrait){#questions .board canvas{max-height:22svh}}
+@media(orientation:landscape) and (max-height:520px){
+ #questions .board{padding:24px 18px}
+ #questions .board canvas,#idview[data-step="1"] #questions .board canvas{max-height:39svh}
+}
+#leaders g{opacity:.32}
+#leaders line,#leaders circle{stroke:currentColor;stroke-width:1;fill:none}

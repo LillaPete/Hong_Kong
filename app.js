@@ -1,9 +1,9 @@
 const photoURLs=["https://avifauna.hkbws.org.hk/images/avifauna/species/0360/043400/043400_koelko_-2014-02.jpg", "https://avifauna.hkbws.org.hk/images/avifauna/species/0300/036500/036500_pjl_2024-03a.jpg", "https://avifauna.hkbws.org.hk/images/avifauna/species/0290/036000/036000_john_jemi_holmes_2007_03.jpg", "https://avifauna.hkbws.org.hk/images/avifauna/species/0200/028000/028000_mhale_2011-10.jpg", "https://avifauna.hkbws.org.hk/images/avifauna/species/0080/009800/009800_BLACK-WINGED%20STILT_Himantopus%20himantopus_1.jpg", "https://avifauna.hkbws.org.hk/images/avifauna/species/0080/009900/009900_PIED%20AVOCET_Recurvirostra%20avosetta_1.jpg", "https://avifauna.hkbws.org.hk/images/2024/12/15/014_john_holmes_2005_011.jpg", "https://avifauna.hkbws.org.hk/images/avifauna/species/0180/026100/026100_black-kite_milvus-migrans_2.jpg", "https://avifauna.hkbws.org.hk/images/2024/12/15/john_holmes_2021_05.jpg", "https://avifauna.hkbws.org.hk/images/avifauna/species/0170/023100/023100_grey-heron_ardea-cinerea_1.jpg"];
-const refs=[['Goldcrest',9,0],['Blue Tit',12,6],['Starling',21,7],['Coot',38,1],['Avocet',43,2],['Magpie',46,4],['Buzzard',53,3],['Mallard',58,8],['Greylag Goose',83,5],['Golden Eagle',90,9],['White-tailed eagle',97,10]]
+const refs=[['Goldcrest',9,0],['Blue Tit',12,6],['House Sparrow',16,11],['Starling',21,7],['Collared Dove',32,12],['Coot',38,1],['Avocet',43,2],['Magpie',46,4],['Buzzard',53,3],['Mallard',55,8],['Greylag Goose',83,5],['Golden Eagle',90,9],['White-tailed eagle',97,10],['Canada Goose',101,13]]
 const nearest=x=>refs.reduce((a,b)=>Math.abs(b[1]-x)<Math.abs(a[1]-x)?b:a)
 let lengthCm=null,colors,chosen
 const entries=Object.entries(traits).map(([n,x])=>[n,x.split('|')])
-const middleSize=55,anchors=[9,21,55,83,101]
+const middleSize=32,anchors=[9,16,32,55,101]
 function sizeAt(position){return Math.round(blend(anchors,position/25)*10)/10}
 function sizePosition(cm){
  const end=Math.max(1,anchors.findIndex(n=>n>=cm))
@@ -40,11 +40,11 @@ function page(n){birdToggle.setAttribute("aria-expanded",String(!n&&idview.datas
 function resetAll(){stepTo(0);colors=zones.map(()=>[]);chosen=entries.map(()=>null);controls();setSize(null)}
 function setSize(x,drag=false){
  lengthCm=x;if(!drag)size.value=sizePosition(x??middleSize);
- useSize.textContent=x==null?'Use 55 cm':'Clear size'
+ useSize.textContent=x==null?'Use 32 cm':'Clear size'
 
  useSize.onclick=()=>setSize(lengthCm==null?middleSize:null)
- sz.textContent=x?'≈ '+Math.round(x)+' cm  ×':'55 cm · unset'
- ref.textContent='Nearest UK size · '+nearest(x??middleSize)[0]
+ sz.textContent=x?'≈ '+Math.round(x)+' cm  ×':'32 cm · unset'
+ sz.textContent=nearest(x??middleSize)[0]+' · '+sz.textContent
  size.setAttribute('aria-valuetext',sz.textContent+' '+nearest(x??middleSize)[0])
  if(drag)scheduleDraw();else finishDrag()
 }
@@ -60,9 +60,144 @@ function controls(){
   return '<div class=control><label>'+n+(sliding?'<button class=minor onclick="choose('+i+',null)">'+label+'</button>':'')+'</label>'+slider+'<div class="'+(sliding?'scale':'wrap')+'">'+buttons+'</div></div>'
  })
  shape.innerHTML=html.slice(0,9).join('');context.innerHTML=html.slice(9).join('')
- parts.innerHTML=zones.map((z,i)=>'<button onclick="pick('+i+')">'+colors[i].map(dot).join('')+z+'</button>').join('')
+ paintSwatches()
 }
-function dot(c){return '<span class=dot title="'+c+'" style="background:'+palette[c]+'"></span>'}
+const swatchRows=[[9,0,5,6,7,8],[1,2,3,10,4]]
+const colourCode=c=>palette[c]||c
+const rgbOf=c=>colourCode(c).slice(1).match(/../g).map(h=>parseInt(h,16))
+// Oklab distances keep a custom shade separate from its coarse matching family.
+function lab(c){
+ const [r,g,b]=rgbOf(c).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
+ const l=Math.cbrt(.41222147*r+.53633254*g+.05144599*b)
+ const m=Math.cbrt(.2119035*r+.68069955*g+.10739696*b)
+ const s=Math.cbrt(.08830246*r+.28171884*g+.6299787*b)
+ return [.21045426*l+.79361779*m-.00407205*s,1.9779985*l-2.4285922*m+.4505937*s,.025904*l+.7827718*m-.8086758*s]
+}
+const families=Object.keys(palette).map(c=>[c,lab(c)])
+function family(c){
+ if(palette[c])return c
+ const t=lab(c)
+ let best=Infinity,name
+ for(let [key,v] of families){
+  const d=v.reduce((acc,x,i)=>acc+((i?1:.7)*(x-t[i]))**2,0)
+  if(d<best){best=d;name=key}
+ }
+ return name
+}
+function paintSwatches(){
+ for(let row=0;row<2;row++){
+  const el=document.getElementById(row?'swBottom':'swTop')
+  if(!el.children.length)el.innerHTML=swatchRows[row].map(i=>'<button type=button data-zone="'+i+'" aria-haspopup="dialog" onclick="pick('+i+')"><span></span></button>').join('')
+  for(let b of el.children){
+   let i=+b.dataset.zone,cs=colors[i]
+   b.classList.toggle('hasColour',cs.length>0)
+   b.setAttribute('aria-label',zones[i]+', '+(cs.join(', ')||'unknown'))
+   b.firstChild.style.background=cs.length===0?'':cs.length===1?colourCode(cs[0]):'linear-gradient(90deg,'+cs.map((c,j)=>colourCode(c)+' '+100*j/cs.length+'% '+100*(j+1)/cs.length+'%').join(',')+')'
+  }
+ }
+}
+// Use a point inside the visible patch, even when its centroid falls outside.
+let targets=[]
+function findTargets(){
+ const sums=zones.map(()=>[0,0,0]),best=zones.map(()=>Infinity)
+ targets=zones.map(()=>null)
+ const step=W===960?2:1
+ for(let y=0;y<H;y+=step)for(let x=0;x<W;x+=step){
+  let a=sums[hit[y*W+x]]
+  if(a){a[0]+=x;a[1]+=y;a[2]++}
+ }
+ for(const a of sums)if(a[2]){a[0]/=a[2];a[1]/=a[2]}
+ for(let y=0;y<H;y+=step)for(let x=0;x<W;x+=step){
+  let k=y*W+x,n=hit[k],a=sums[n]
+  if(!a)continue
+  let d=(a[0]-x)**2+(a[1]-y)**2
+  if(d>=best[n])continue
+  for(let r=2*step;r<=12*step;r+=2*step){
+   if(hit[k-r]!==n||hit[k+r]!==n||hit[k-r*W]!==n||hit[k+r*W]!==n){d+=(14*step-r)**2*5;break}
+  }
+  if(d<best[n]){best[n]=d;targets[n]=[x/W,y/H]}
+ }
+}
+function linkSwatches(){
+ if(!view||!targets.length)return
+ const svg=document.getElementById('leaders'),frame=svg.getBoundingClientRect(),r=bird.getBoundingClientRect()
+ if(!frame.width||!r.width)return
+ // Equal arc lengths on an ellipse keep neighbouring touch targets apart.
+ const rx=frame.width/2-22,ry=frame.height/2-22
+ const arc=[],lines=[],order=[9,1,0,5,6,7,8,4,10,3,2]
+ let length=0
+ for(let j=0;j<=360;j++){
+  const a=Math.PI*(1.035+j/180),x=frame.width/2+rx*Math.cos(a),y=frame.height/2+ry*Math.sin(a)
+  if(j)length+=Math.hypot(x-arc[j-1].x,y-arc[j-1].y)
+  arc.push({x,y,length})
+ }
+ let k=0
+ document.querySelectorAll('.swatches button').forEach(b=>{
+  const n=+b.dataset.zone,t=targets[n],s=length*order.indexOf(n)/order.length
+  k=0
+  while(arc[k].length<s)k++
+  const {x,y}=arc[k]
+  b.style.left=x+'px';b.style.top=y+'px'
+  if(!t)return
+  const u=r.left-frame.left+r.width*(view[0]/960+t[0]*view[2]),v=r.top-frame.top+r.height*(view[1]/570+t[1]*view[2])
+  const frac=3/Math.max(3,Math.hypot(x-u,y-v))
+  const ex=u+(x-u)*frac,ey=v+(y-v)*frac
+  lines.push('<g data-zone="'+n+'"><line x1="'+x+'" y1="'+y+'" x2="'+ex+'" y2="'+ey+'"/><circle cx="'+u+'" cy="'+v+'" r="3"/></g>')
+ })
+ svg.innerHTML=lines.join('')
+}
+let activePatch=0
+function dot(c){return '<span class=dot style="background:'+colourCode(c)+'"></span>'}
+function refreshPicker(){
+ const cs=colors[activePatch]
+ const count=c=>profiles.filter(p=>p.c[activePatch].includes(c)).length
+ const order=[...cs.filter(c=>!palette[c]),...Object.keys(palette).sort((a,b)=>count(b)-count(a))]
+ paints.innerHTML=''
+ for(let c of order){
+  let b=document.createElement('button')
+  b.innerHTML=dot(c)+(palette[c]?c:c+' · '+family(c))
+  b.className=cs.includes(c)?'on':''
+  b.setAttribute('aria-pressed',String(cs.includes(c)))
+  b.onclick=()=>updatePatch(cs.includes(c)?cs.filter(v=>v!==c):[...cs,c])
+  paints.append(b)
+ }
+}
+function updatePatch(cs){
+ colors[activePatch]=cs
+ refreshPicker();paintSwatches();draw();rank()
+}
+function pick(i){
+ activePatch=i;patch.textContent=zones[i]
+ rgbPanel.hidden=true;rgbToggle.setAttribute('aria-expanded','false')
+ refreshPicker()
+ if(!picker.open)picker.showModal()
+ picker.scrollTop=0
+}
+function rgbChange(){
+ const hex='#'+Array.from(rgbPanel.querySelectorAll('input'),el=>{
+  el.nextElementSibling.textContent=el.value
+  return (+el.value).toString(16).padStart(2,'0')
+ }).join('').toUpperCase()
+ rgbSample.style.background=hex
+ rgbValue.textContent=hex
+ rgbFamily.textContent='Matches as '+family(hex)
+ return hex
+}
+function toggleRGB(){
+ rgbPanel.hidden=!rgbPanel.hidden
+ rgbToggle.setAttribute('aria-expanded',String(!rgbPanel.hidden))
+ if(!rgbPanel.hidden){
+  const current=colors[activePatch],v=rgbOf(current[current.length-1]||'Grey')
+  rgbPanel.querySelectorAll('input').forEach((el,i)=>el.value=v[i])
+  rgbChange()
+  rgbPanel.scrollIntoView({block:'nearest'})
+ }
+}
+function applyRGB(){
+ const hex=rgbChange(),c=Object.keys(palette).find(k=>palette[k].toUpperCase()===hex)||hex
+ updatePatch([...new Set([...colors[activePatch],c])])
+ toggleRGB();picker.scrollTop=0
+}
 function slide(el,i){
  chosen[i]=+el.value
  let text=description(i,chosen[i])
@@ -72,11 +207,6 @@ function slide(el,i){
  scheduleDraw()
 }
 function choose(i,j){chosen[i]=chosen[i]===j?null:j;controls();draw();rank()}
-function pick(i){
- patch.textContent=zones[i];paints.innerHTML=''
- for(let c in palette){let b=document.createElement('button');b.innerHTML=dot(c)+c;b.className=colors[i].includes(c)?'on':'';b.onclick=()=>{colors[i]=colors[i].includes(c)?colors[i].filter(v=>v!==c):[...colors[i],c];pick(i);controls();draw();rank()};paints.append(b)}
- if(!picker.open)picker.showModal()
-}
 function sound(b){
  return '<div class=sound>'+[...b[2]].map((k,i)=>'<a title="CUHK dictionary" target=_blank href="https://humanum.arts.cuhk.edu.hk/Lexis/lexi-can/'+codes[k]+'">'+k+'<span>'+b[3].split(' ')[i]+'</span></a>').join('')+'<button onclick="say('+birds.indexOf(b)+',this)">▷ Listen</button></div>'
 }
@@ -131,10 +261,10 @@ function compare(p){
   add(n,name(y),x==null?null:name(x),name(x)===name(y)?'match':near?'close':'different',[1,2,4,1,1,3,2,1,2,1,2,3][i])
  })
  zones.forEach((z,i)=>{
-  let a=colors[i],b=p.c[i]
+  let a=colors[i].map(family),b=p.c[i]
   let same=a.some(c=>b.includes(c))
   let near=a.some(c=>b.some(k=>closeColours.some(group=>group.includes(c)&&Math.abs(group.indexOf(k)-group.indexOf(c))===1)))
-  add(z,b.join(' / '),a.length?a.join(' / '):null,same?'match':near?'close':'different',2)
+  add(z,b.join(' / '),a.length?colors[i].map(c=>palette[c]?c:c+' ('+family(c)+')').join(' / '):null,same?'match':near?'close':'different',2)
  })
  const counts={match:0,close:0,different:0,unseen:0}
  let score=0
@@ -153,12 +283,11 @@ function rank(){
  let a=profiles.map((p,i)=>({p,i,...compare(p)})).sort((a,b)=>b.score-a.score||b.counts.match-a.counts.match)
  let total=24-a[0].counts.unseen
  heading.textContent=total?'Closest examples':'Example cards'
- info.textContent=total?'Using '+total+(total===1?' clue. ':' clues. ')+'Close matches get half credit. Bill shape carries extra weight. Grey settings are ignored.':'Try a card to see its settings, or start with a single clue. Unseen settings stay grey.'
  results.scrollTop=0
  results.innerHTML=a.map(({p,i,rows,counts:c})=>{
  const tally=total?'<div class=tally><span class=match>'+c.match+' match</span><span class=close>'+c.close+' close</span><span class=different>'+c.different+' different</span></div>':''
  const details='<details data-id="'+i+'" '+(opened.has(String(i))?'open':'')+'><summary>All settings</summary>'+settingsTable(rows)+'</details>'
- return '<article><div class=row><small class="'+rows[0].level+'">'+p.lo+'–'+p.hi+' cm · '+nearest((p.lo+p.hi)/2)[0]+'</small><div class=bar>'+p.c.map((cs,j)=>'<span title="'+zones[j]+' · '+cs.join('/')+'" style="background:'+palette[cs[0]]+'"></span>').join('')+'</div></div>'+identity(p.bird)+tally+'<p>'+p.tip+'</p><p class=muted>'+p.check+'</p><div class=row><button class=primary onclick="loadBird('+i+')">Try settings</button><a target=_blank href="https://avifauna.hkbws.org.hk/species/'+p.url+'">Photos & guide ↗</a></div>'+details+'</article>'
+ return '<article><div class=row><small class="'+rows[0].level+'">'+p.lo+'–'+p.hi+' cm · '+nearest((p.lo+p.hi)/2)[0]+'</small><div class=bar>'+p.c.map((cs,j)=>'<span title="'+zones[j]+' · '+cs.join('/')+'" style="background:'+palette[cs[0]]+'"></span>').join('')+'</div></div>'+identity(p.bird)+tally+'<details class=fieldNotes><summary>Field marks</summary><p>'+p.tip+'</p><p class=muted>'+p.check+'</p></details><div class=row><button class=primary onclick="loadBird('+i+')">Try settings</button><a target=_blank href="https://avifauna.hkbws.org.hk/species/'+p.url+'">Photos & guide ↗</a></div>'+details+'</article>'
  }).join('')
 }
 function theme(dark){
@@ -173,3 +302,6 @@ function theme(dark){
 }
 theme(document.documentElement.classList.contains('dark'))
 resetAll()
+
+const guideObserver=new ResizeObserver(linkSwatches)
+guideObserver.observe(bird);guideObserver.observe(document.getElementById('leaders'))

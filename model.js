@@ -52,21 +52,21 @@ function model(){
   let len=L*ratio+14,dy=.24*len+f*(tip===3?30:14)
   oval(73+len/2,18+dy/2,f*16,Math.hypot(len,dy)/2+4,5,8,Math.atan2(dy,len),8)
  }
- oval(0,1,0,111,height,width,.23,(x,y)=>x>77?7:y<-.1*x-height*.43?5:x<-39?3:4)
+ oval(0,1,0,111,height,width,.23,(x,y)=>x>79-y*.21?7:y<-.08*x-height*.45+.0017*x*x?5:x<-43+.25*y-.003*y*y?3:4)
  // A curved chain from the shoulders to the base of the skull.
- const steps=6+Math.ceil(reach/6)
+ const steps=12+Math.ceil(reach/4)
  for(let j=0;j<=steps;j++){
-  let t=j/steps,r=(1-t)**3*(24*bulk)+head*(.72-.21*Math.min(1,reach/55))
-  let x=-63+(hx+63)*t+reach*.13*Math.sin(2*Math.PI*t)
-  oval(x,-height*.34+(hy+height*.34)*t,0,r,r+4,r*.94,0,(dx,dy)=>dx>r*.67?5:t<.23?3:2)
+  let t=j/steps,r=(1-t)**3*(31*bulk)+head*(.78-.27*Math.min(1,reach/65)+.21*t**5)
+  let x=-63+(hx+63)*t+reach*.078*Math.sin(2*Math.PI*t)
+  oval(x,-height*.34+(hy+height*.34)*t,0,r,r+4,r*.94,0,(dx,dy)=>dx>r*.67?5:t<.19?3:2)
  }
  for(let side of [-1,1]){
   let z=side*width*.73,span=[103,75,90,91][wing??2],h=height*[.43,.55,.62,.54][wing??2]
-  oval(span-66,0,z,span,h,width*.46,.26,6)
+  oval(span-66,0,z,span,h,width*.46,.23,6)
   if(wing===3||wing===0)for(let j=0;j<5;j++)
    oval(77-j*4,j*9-4,z,wing===3?61-j*3:68-j*7,8,10,.16+j*.035,6)
  }
- oval(hx,hy,0,head*1.08,head,head,0,(x,y)=>y<-head*.39?0:y>head*.43?2:1)
+ oval(hx,hy,0,head*1.08,head,head,0,(x,y)=>y<-head*.45+.006*x*x?0:y>head*.47-.005*x*x?2:1)
  if(chosen[11]===2)for(let j=0;j<4;j++)oval(hx+j*5,hy-head*.99,0,10,head*(.8-j*.1),12,.28+j*.09,0)
  const type=kind??0
  const length=head*blend([.67,2,3.15],bill??1)
@@ -94,8 +94,35 @@ function model(){
  let zoom=W/960*Math.min(2.14,890/(right-left),516/(bottom-top))
  const ox=W/2-zoom*(left+right)/2,oy=H/2-zoom*(top+bottom)/2
  for(let args of shapes)render(...args)
+ smoothPlumage(shade)
  return shade
 }
+// Suppress faceting at the seams while keeping the hit map and shading aligned.
+function smoothPlumage(values){
+ const radius=W===960?7:3
+ const source=new Int8Array(hit)
+ const votes=new Int32Array(8)
+ for(let y=radius;y<H-radius;y++)for(let x=radius;x<W-radius;x++){
+  const k=y*W+x,n=source[k]
+  if(n<0||n>7)continue
+  if(source[k-radius]===n&&source[k+radius]===n&&source[k-radius*W]===n&&source[k+radius*W]===n)continue
+  votes.fill(0)
+  let sum=0,total=0
+  for(let j=-radius;j<=radius;j+=2)for(let i=-radius;i<=radius;i+=2){
+   const weight=radius*radius+1-i*i-j*j
+   if(weight<=0)continue
+   const other=k+j*W+i,tag=source[other]
+   if(tag<0||tag>7)continue
+   votes[tag]+=weight
+   sum+=weight*values[other];total+=weight
+  }
+  let best=n
+  for(let i=0;i<8;i++)if(votes[i]>votes[best])best=i
+  hit[k]=best
+  if(total)values[k]=Math.round(.35*values[k]+.65*sum/total)
+ }
+}
+
 // Walk the projected silhouette. Internal borders never enter this graph.
 function silhouette(){
  const edges=new Map(),stride=W+1,path=new Path2D()
@@ -130,6 +157,17 @@ function silhouette(){
    for(let j=a;j<b;j++){x+=ring[j][0];y+=ring[j][1]}
    return [x/(b-a),y/(b-a)]
   })
+  // Relax head, neck, body and wing bends. Retain bill, toes and feather tips.
+  for(let pass=0;pass<4;pass++){
+   const previous=knots.slice()
+   for(let i=0;i<n;i++){
+    const [x,y]=previous[i]
+    const k=Math.round(y)*W+Math.round(x)
+    if(![k,k-1,k-W,k-W-1,k+1,k+W].some(v=>hit[v]>=0&&hit[v]<=7))continue
+    const a=previous[(i+n-1)%n],b=previous[(i+1)%n]
+    knots[i]=[.5*x+.25*(a[0]+b[0]),.5*y+.25*(a[1]+b[1])]
+   }
+  }
   for(let i=0;i<n;i++){
    const [x,y]=knots[i],[u,v]=knots[(i+1)%n],[s,t]=knots[(i+2)%n]
    if(!i){
@@ -148,13 +186,13 @@ let tmp,im,cx,paintKey
 function draw(drag=false){
  W=drag?480:960;H=drag?285:570
  const key=[W,angle,...chosen.slice(0,9),chosen[11]===2].join('|')
- if(last!==key){shade=model();outline=silhouette();last=key}
+ if(last!==key){shade=model();outline=silhouette();findTargets();last=key}
  const paint=key+JSON.stringify(colors)
  if(paint!==paintKey){
  if(!tmp||tmp.width!==W){tmp=document.createElement('canvas');tmp.width=W;tmp.height=H;cx=tmp.getContext('2d');im=cx.createImageData(W,H)}
  let data=im.data
  data.fill(0)
- let rgb=colors.map(cs=>cs.map(c=>parseInt(palette[c].slice(1).replace(/^(.)(.)(.)$/, "$1$1$2$2$3$3"),16)))
+ let rgb=colors.map(cs=>cs.map(c=>parseInt(colourCode(c).slice(1).replace(/^(.)(.)(.)$/, "$1$1$2$2$3$3"),16)))
  for(let k=0;k<hit.length;k++){
  let n=hit[k];if(n<0)continue
  let edge=(hit[k-1]>=0&&hit[k-1]!==n)||(hit[k+1]>=0&&hit[k+1]!==n)||(hit[k-W]>=0&&hit[k-W]!==n)||(hit[k+W]>=0&&hit[k+W]!==n)
@@ -165,7 +203,7 @@ function draw(drag=false){
  cx.putImageData(im,0,0);paintKey=paint
  }
  ctx.clearRect(0,0,960,570)
- let cm=lengthCm??55,scale=.63+.37*Math.log(cm/9)/Math.log(101/9)
+ let cm=lengthCm??middleSize,scale=.63+.37*Math.log(cm/9)/Math.log(101/9)
  let [title,num,type]=nearest(cm)
  ctx.save();ctx.translate(473,245);ctx.scale(1.85*scale,1.85*scale)
  ctx.strokeStyle='#91a69d';ctx.lineWidth=1.8;ctx.setLineDash([5,4])
@@ -182,9 +220,13 @@ function draw(drag=false){
  'M-215 -63 L-151 -80 Q-98 -137 -66 -74 L-57 -41 Q51 -73 138 -7 L212 -18 L161 37 Q-59 109 -94 18 L-121 -43 L-210 -49 Z',
  'M-208 -48 Q-215 -98 -163 -83 Q-117 -137 -48 -81 Q33 -82 125 2 L218 38 L201 85 L87 47 Q-89 116 -145 -55 Q-190 -75 -208 -48 Z M-30 68L-19 116H-52 M23 67L35 116H2',
  'M-218 -49 Q-220 -106 -157 -92 Q-101 -134 -48 -84 Q52 -96 140 13 L205 43 L187 74 L102 51 Q-64 120 -154 -60 Q-188 -75 -218 -49 Z M-30 78L-19 119H-52 M27 68L35 119H4'
+,
+ 'M-212 -55L-159 -78 Q-106 -134 -47 -68 Q44 -70 110 4 L202 35 L181 57 L101 43 Q-65 114 -148 -37Z M-15 66L-7 117H-33 M22 65L37 117H10',
+ 'M-210 -78L-162 -90 Q-129 -134 -76 -98 L-51 -53 Q11 -61 91 8 L210 52 L193 80 L70 53 Q-84 101 -115 -17 L-138 -67Z M-21 59L-16 110H-40 M15 64L27 110H-1',
+ 'M-208 -96L-167 -115 Q-119 -150 -98 -99 Q-97 -62 -66 -40 Q14 -59 151 3 L204 17 L155 45 Q-82 117 -110 -7 L-139 -82 Z M0 72L15 120H-21 M46 61L59 120H27'
  ][type]
  ctx.stroke(new Path2D(path));ctx.restore()
- view=[480*(1-scale),285*(1-scale)+12,scale];ctx.drawImage(tmp,view[0],view[1],960*scale,570*scale)
+ view=[480*(1-scale),285*(1-scale)+12,scale];ctx.save();ctx.translate(view[0],view[1]);ctx.scale(scale*960/W,scale*960/W);ctx.clip(outline);ctx.drawImage(tmp,0,0);ctx.restore()
  ctx.save()
  ctx.translate(view[0],view[1])
  const factor=scale*960/W
@@ -199,6 +241,6 @@ function draw(drag=false){
  ctx.strokeStyle='#000'
  ctx.stroke(outline)
  ctx.restore()
- comp.textContent='Outline · '+title
+ linkSwatches()
 }
 bird.onclick=e=>{if(W!==960)draw();let r=bird.getBoundingClientRect(),x=Math.floor(((e.clientX-r.left)*W/r.width-view[0])/view[2]),y=Math.floor(((e.clientY-r.top)*H/r.height-view[1])/view[2]);if(x<0||x>=W||y<0||y>=H)return;let n=hit[y*W+x];if(n>=0)pick(n>10?1:n)}
