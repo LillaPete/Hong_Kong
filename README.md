@@ -1,12 +1,18 @@
-# Mai Po · February field guide
+# Hong Kong · February field guide
 
-A phone-friendly guide for British birdwatchers visiting Mai Po, Hong Kong.
+A phone-friendly guide for British birdwatchers visiting Hong Kong.
 
 Use the bird icon to switch between observations and cards. Tap a photograph to enlarge it. Sliders start centred and only count as clues when selected. Tap a selected setting to clear it.
 
-**Identify** ranks ten illustrative profiles. Other species and plumages are not yet ranked. **Names** searches 308 records by English name, scientific name, Chinese characters or Jyutping. Spoken names require a Cantonese voice on the device. Specialist readings need review.
+**Identify** ranks ten illustrative profiles. Other species and plumages are not yet ranked. **Names** searches 442 species by English name, scientific name, Chinese characters or Jyutping. Spoken names require a Cantonese voice on the device. Specialist readings need review.
 
-[February checklist with Jyutping](Mai-Po-February-Jyutping.csv)
+[February checklist with Jyutping](Hong-Kong-February-Jyutping.csv)
+
+The December 2026 compilation covers records from multiple years. The Mai Po filter retains 302 of the 308 original species. The six HKBWS Category III entries are excluded. The original Mai Po CSV is retained as a historical input only.
+
+The 442-species list contains 416 birds in Category I and 26 in Category II of the [March 2026 Hong Kong list](https://cms.hkbws.org.hk/cms/en/resource/bird-list). It excludes likely escapes and releases (Category III) and unmatched names. It is a source-based checklist, not a prediction or a complete live eBird export.
+
+The sources are [February eBird observations via GBIF](https://www.gbif.org/dataset/4fa7b334-ce0d-4e88-aaae-2e0c138d049e) through 2025 and [iNaturalist research-grade observations](https://www.inaturalist.org/observations?place_id=7613&taxon_id=3&month=2&quality_grade=research) including 2026. Names are reconciled to eBird species codes. Counts are numbers of records and may overlap across sources. Blank counts are unavailable. Dates and individual counts prefixed with mai_po refer only to the original checklist.
 
 ## Hosting
 

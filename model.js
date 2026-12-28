@@ -206,7 +206,10 @@ function draw(drag=false){
  let cm=lengthCm??middleSize,scale=.63+.37*Math.log(cm/9)/Math.log(101/9)
  let [title,num,type]=nearest(cm)
  ctx.save();ctx.translate(473,245);ctx.scale(1.85*scale,1.85*scale)
- ctx.strokeStyle='#91a69d';ctx.lineWidth=1.8;ctx.setLineDash([5,4])
+ const darkGuide=document.documentElement.classList.contains('dark')
+ ctx.strokeStyle=darkGuide?'rgba(174,201,191,.34)':'rgba(56,92,81,.32)'
+ ctx.fillStyle=darkGuide?'rgba(174,201,191,.046)':'rgba(56,92,81,.042)'
+ ctx.lineWidth=1.8;ctx.lineCap='round';ctx.setLineDash([14,11])
  const path=[
  'M-208 -47 L-163 -58 Q-139 -127 -63 -85 Q27 -68 106 8 L213 39 L194 59 L91 48 Q-47 110 -99 29 Q-137 5 -160 -38 Z M-17 64L-7 110H-33 M15 61L27 110H5',
  'M-210 -67 L-142 -78 Q-126 -119 -89 -97 Q-65 -91 -48 -41 Q38 -68 138 2 L207 13 L154 51 Q-47 103 -84 21 L-110 -38 L-144 -56Z',
@@ -225,6 +228,8 @@ function draw(drag=false){
  'M-210 -78L-162 -90 Q-129 -134 -76 -98 L-51 -53 Q11 -61 91 8 L210 52 L193 80 L70 53 Q-84 101 -115 -17 L-138 -67Z M-21 59L-16 110H-40 M15 64L27 110H-1',
  'M-208 -96L-167 -115 Q-119 -150 -98 -99 Q-97 -62 -66 -40 Q14 -59 151 3 L204 17 L155 45 Q-82 117 -110 -7 L-139 -82 Z M0 72L15 120H-21 M46 61L59 120H27'
  ][type]
+ // Only the closed body carries a wash. Legs are separate open strokes.
+ ctx.fill(new Path2D(path.split('Z')[0]+'Z'))
  ctx.stroke(new Path2D(path));ctx.restore()
  view=[480*(1-scale),285*(1-scale)+12,scale];ctx.save();ctx.translate(view[0],view[1]);ctx.scale(scale*960/W,scale*960/W);ctx.clip(outline);ctx.drawImage(tmp,0,0);ctx.restore()
  ctx.save()

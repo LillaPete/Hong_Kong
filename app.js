@@ -242,9 +242,17 @@ function identity(b){
  return thumb+ '<h3>'+b[4]+'</h3><i>'+b[1]+'</i>'+sound(b)+'<div class=muted></div>'}
 function catalog(){
  const clean=x=>x.toLowerCase().replace(/[0-9\s’'-]/g,'')
- let a=birds.filter(b=>b.slice(0,5).some(x=>clean(x).includes(clean(search.value))))
- count.textContent=a.length+' of 308 species'
- library.innerHTML=a.map(b=>'<article>'+identity(b)+(b[0]!==b[4]?'<p>Also listed as '+b[0]+'</p>':'')+'<a target=_blank href="'+b[5]+'">eBird ↗</a></article>').join('')
+ const query=clean(search.value),status=statusFilter.value
+ const pool=birds.filter(b=>(areaFilter.value==='hk'||b[6])&&
+   (status==='all'||(status==='II'?b[7].startsWith('II'):status===b[7])))
+ const a=pool.filter(b=>!query||[...b.slice(0,5),b[8]].some(x=>clean(x).includes(query)))
+ count.textContent=a.length+' of '+pool.length+' species'
+ library.innerHTML=a.map(b=>{
+  const flag='HKBWS '+b[7]
+  return '<article>'+identity(b)+(b[0]!==b[4]?'<p>Also listed as '+b[0]+'</p>':'')+
+    '<p class="record muted">'+flag+(b[6]?' · Mai Po':'')+'</p>'+
+    '<a target=_blank href="'+b[5]+'">eBird ↗</a></article>'
+ }).join('')
 }
 function loadBird(i){
  let p=profiles[i];colors=p.c.map(x=>x.slice());chosen=p.t.slice();controls();setSize(Math.round((p.lo+p.hi)/2));results.scrollTop=0;stepTo(2)
