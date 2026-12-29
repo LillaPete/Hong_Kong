@@ -812,6 +812,55 @@ function getCard(r){
  updateTable(card)
  return card.el
 }
+const suggestionMedia=matchMedia('(max-width:790px),(max-width:970px) and (max-height:520px)')
+const suggestionPanels=[liveBird,document.getElementById('pickerBirds')]
+let latestSuggestions=[]
+function renderSuggestions(matches){
+ latestSuggestions=matches
+ for(const panel of suggestionPanels){
+  const track=panel.querySelector('.suggestTrack')
+  const shown=suggestionMedia.matches&&matches.length>0
+  panel.hidden=!shown
+  if(!shown){track.replaceChildren();track.scrollLeft=0;continue}
+  const limit=20,rows=matches.slice(0,limit)
+  const key=rows.map(r=>r.i).join(',')
+  if(track.dataset.order!==key||!track.children.length){
+   const previous=track.scrollLeft
+   const anchor=Array.from(track.children).find(el=>el.offsetLeft+el.offsetWidth>previous+track.offsetLeft)
+   const anchorKey=anchor?.dataset.variant
+   const offset=anchor?anchor.offsetLeft-track.offsetLeft-previous:0
+   const cards=rows.map(({p,i})=>{
+    const button=document.createElement('button')
+    button.type='button';button.className='suggestCard';button.dataset.variant=i
+    const name=p.bird[4],form=p.form?' · '+p.form:''
+    button.title=name+form;button.setAttribute('aria-label','View photo of '+name+form)
+    const img=new Image()
+    img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer'
+    img.src=photoURL(p)
+    img.onerror=()=>{if(p.form&&img.src!==p.original)img.src=p.original;else img.onerror=null}
+    const label=document.createElement('span');label.textContent=name
+    button.append(img,label)
+    button.onclick=()=>{const index=lookup.get(p.bird);if(p.form)showForm(index,p.j);else photo(index)}
+    return button
+   })
+   track.replaceChildren(...cards)
+   track.dataset.order=key
+   const retained=cards.find(el=>el.dataset.variant===anchorKey)
+   track.scrollLeft=previous>0&&retained?retained.offsetLeft-track.offsetLeft-offset:0
+  }
+  panel.querySelector('.suggestHead strong').textContent='Suggested birds · '+rows.length+(matches.length>rows.length?' of '+matches.length:'')
+ }
+}
+for(const panel of suggestionPanels){
+ panel.querySelector('.suggestAll').onclick=()=>{
+  if(picker.open)picker.close()
+  stepTo(4)
+ }
+}
+suggestionMedia.addEventListener('change',()=>renderSuggestions(latestSuggestions))
+new ResizeObserver(()=>{
+ if(liveBird.offsetHeight)idview.style.setProperty('--suggest-h',liveBird.offsetHeight+'px')
+}).observe(liveBird)
 let renderedLimit=0,renderedCount=0,lastRank=-Infinity,rankTimer=0
 function queueRank(){
  if(rankTimer)return
@@ -825,8 +874,7 @@ function rank(limit=20){
  const active=lengthCm!=null||chosen.some(x=>x!=null)||colors.some(c=>c.length)
  if(!active){
   results.replaceChildren()
-  liveBird.hidden=true
-  liveBird.textContent=''
+  renderSuggestions([])
   heading.textContent='No settings selected'
   heading.nextElementSibling.hidden=true
   renderedLimit=0
@@ -843,11 +891,7 @@ function rank(limit=20){
  const counter=heading.nextElementSibling
  if(counter.textContent!==label)counter.textContent=label
  counter.hidden=false
- const top=matches[0]
- let tied=1
- while(tied<count&&compareRank(matches[tied],top)===0)tied++
- const preview=top?top.p.bird[4]+(tied>1?' · +'+(tied-1)+' tied':'')+'  ›':''
- if(liveBird.textContent!==preview){liveBird.textContent=preview;liveBird.hidden=!preview}
+ renderSuggestions(matches)
  const visible=matches.slice(0,limit).map(getCard)
  const keep=new Set(visible)
  for(const el of [...results.children]){
