@@ -595,9 +595,13 @@ function getCard(r){
  if(card)cardCache.delete(i)
  else{
   const el=document.createElement('article')
-  const bars=p.c.map((cs,j)=>'<span title="'+zones[j]+' · '+cs.join('/')+'" style="background:'+palette[cs[0]]+'"></span>').join('')
+  const bars=p.c.map((cs,j)=>{
+   const label=zones[j]+' · '+(cs.join(' / ')||'Unknown')
+   const bands=cs.map(c=>'<i style="background:'+palette[c]+'"></i>').join('')
+   return '<span role="img" aria-label="'+label+'" title="'+label+'">'+bands+'</span>'
+  }).join('')
   const summary='<button class=tally title="All settings" aria-expanded=false aria-controls="settings-'+i+'"><span class=match></span><span class=close></span><span class=different></span></button>'
-  el.innerHTML='<div class=row><small>'+rangeText(p)+' · '+nearest((p.lo+p.hi)/2)[0]+'</small><div class=bar>'+bars+'</div></div>'+identity(p.bird,summary)+
+  el.innerHTML='<div class=row><small>'+rangeText(p)+'</small><div class=bar>'+bars+'</div></div>'+identity(p.bird,summary)+
    '<div class=tableSlot id="settings-'+i+'" hidden></div>'
   card={p,el,summary:el.querySelector('.tally'),table:el.querySelector('.tableSlot'),counts:el.querySelectorAll('.tally span'),length:el.querySelector('small')}
   card.summary.addEventListener('click',()=>{

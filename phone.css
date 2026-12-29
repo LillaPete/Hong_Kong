@@ -252,7 +252,6 @@ section{gap:14px}
 #questions .illustrated button{display:grid;place-items:center;padding:3px}
 #questions .illustrated svg{width:100%;height:44px;display:block;pointer-events:none}
 #questions :is(.tiles,.scale) button.on{color:#c4d9c9;background:#294b3b;border-color:#91cda4;box-shadow:inset 0 0 0 1px #91cda4}
-#questions .illustrated button.on::after{content:"";position:absolute;right:4px;top:4px;width:5px;height:5px;background:#a8dcad;border-radius:50%}
 #questions button.phoneOnly{margin-top:var(--gap)}
 article .row:has(>.primary){display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
 article .row>a[target="_blank"]{display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;line-height:1.2}
@@ -354,3 +353,6 @@ header #birdToggle{display:flex;align-items:center;justify-content:center;gap:0}
 #picker .pickerFooter{position:sticky;bottom:calc(-1 * var(--pad));background:inherit;padding:var(--gap) 0 var(--pad);margin-bottom:calc(-1 * var(--pad));z-index:2}
 #picker .pickerFooter button{display:block;width:100%}
 #picker{scroll-padding-block:50px 68px}
+#results .bar{height:14px;width:min(48%,176px);gap:2px;border-radius:3px}
+#results .bar span{display:flex;flex-direction:column;border:0;border-radius:2px;overflow:hidden;background:#26312d}
+#results .bar i{flex:1}
