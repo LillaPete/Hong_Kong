@@ -1,6 +1,7 @@
 const prefix='hong-kong-guide-'+self.registration.scope
-const cacheName=prefix+'-v2'
-const assets=['index.html','phone.css','list.js','field.js','data.js','model.js','calls.js','app.js']
+const cacheName=prefix+'-v3'
+const assets=['index.html','phone.css','list.js','field.js','data.js','model.js','calls.js','app.js',
+ ...Array.from({length:18},(_,i)=>'hk-'+String(i).padStart(2,'0')+'.bin')]
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
   const cache=await caches.open(cacheName)
@@ -23,6 +24,7 @@ self.addEventListener('fetch',event=>{
  if(!assets.includes(path))return
  event.respondWith((async()=>{
   const cache=await caches.open(cacheName)
+  if(path.endsWith('.bin'))return await cache.match(path)||fetch(request)
   try {
    const fresh=await fetch(request,{cache:'no-cache'})
    if(fresh.ok)await cache.put(path,fresh.clone()).catch(()=>{})
