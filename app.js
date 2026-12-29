@@ -408,22 +408,22 @@ function sound(b){
  const id=birds.indexOf(b)
  return '<div class=sound><div class=readings><div class=chinese lang=zh-Hant-HK>'+chars.join('')+'</div><div class=jyutping lang=yue-Latn>'+syllables.join(' ')+'</div></div><div class=nameTools><button class=copyName title="Copy Chinese name" aria-label="Copy Chinese name" onclick="copyName('+id+',this)">'+copyArt+'</button><button class=pronounce title="Play Cantonese name" aria-label="Play Cantonese name" onclick="say('+id+',this)">'+namePlay+'</button></div></div>'
 }
-const cantoneseVoice=v=>/^(yue(?:[-_]|$)|zh[-_]HK(?:[-_]|$)|zh[-_]Hant[-_]HK(?:[-_]|$))/i.test(v.lang||'')||/sin[- ]?ji|cantonese|粵語|廣東話/i.test(v.name||'')
+const cantoneseVoice=v=>/^(yue|zh[-_]HK|zh[-_]Hant[-_]HK)/i.test(v.lang)
 let availableVoices=[],nameUtterance
 function refreshVoices(){availableVoices=window.speechSynthesis?.getVoices()||[];return availableVoices}
 refreshVoices()
 window.speechSynthesis?.addEventListener?.('voiceschanged',refreshVoices)
 function say(i,el){
  stopCall()
- const s=window.speechSynthesis,voices=refreshVoices(),v=voices.find(v=>/sin[- ]?ji/i.test(v.name||'')&&cantoneseVoice(v))||voices.find(cantoneseVoice)
+ const s=window.speechSynthesis,voices=refreshVoices(),v=voices.find(cantoneseVoice)
  const status=el.closest('article').querySelector('[role=status]')
  function fail(){status.classList.remove('copyNotice');status.textContent='Cantonese playback unavailable. Tap each Chinese character for CUHK pronunciation help.'}
  if(!s||!window.SpeechSynthesisUtterance)return fail()
  // If Safari exposes other voices but no Cantonese, do not risk Mandarin.
- if(!v&&voices.length)return fail()
+ if(!v)return fail()
  const a=new SpeechSynthesisUtterance(birds[i][2])
- if(v)a.voice=v
- a.lang=v&&/^(yue|zh[-_]HK|zh[-_]Hant[-_]HK)/i.test(v.lang)?v.lang:'zh-HK'
+ a.voice=v
+ a.lang=v.lang
  a.rate=.8
  a.onstart=()=>{status.textContent=''}
  a.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))fail()}
