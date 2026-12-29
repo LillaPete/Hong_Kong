@@ -289,7 +289,7 @@ function sound(b){
  const syllables=b[3].trim().split(/\s+/)
  const chars=[...b[2]].map((k,i)=>'<a title="CUHK dictionary" aria-label="'+k+' '+syllables[i]+'" target=_blank href="https://humanum.arts.cuhk.edu.hk/Lexis/lexi-can/'+codes[k]+'">'+k+'</a>')
  const id=birds.indexOf(b)
- return '<div class=sound><div class=readings><div class=chinese lang=zh-Hant-HK>'+chars.join('')+'</div><div class=jyutping lang=yue-Latn>'+syllables.join(' ')+'</div></div><div class=nameTools><button class=pronounce title="Play Cantonese name" aria-label="Play Cantonese name" onclick="say('+id+',this)">'+namePlay+'</button><button class=copyName title="Copy Chinese name" aria-label="Copy Chinese name" onclick="copyName('+id+',this)">'+copyArt+'</button></div></div>'
+ return '<div class=sound><div class=readings><div class=chinese lang=zh-Hant-HK>'+chars.join('')+'</div><div class=jyutping lang=yue-Latn>'+syllables.join(' ')+'</div></div><div class=nameTools><button class=copyName title="Copy Chinese name" aria-label="Copy Chinese name" onclick="copyName('+id+',this)">'+copyArt+'</button><button class=pronounce title="Play Cantonese name" aria-label="Play Cantonese name" onclick="say('+id+',this)">'+namePlay+'</button></div></div>'
 }
 window.speechSynthesis?.getVoices()
 function say(i,el){
