@@ -256,17 +256,46 @@ function choose(i,j){
  draw();rank()
 }
 const namePlay="<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\" height=\"48px\" width=\"48px\" fill=\"currentColor\"><path d=\"M19.15,32.5L32.5,24L19.15,15.5v17ZM24,44q-4.1,0-7.75-1.58t-6.38-4.3t-4.3-6.38T4,24q0-4.15 1.58-7.8t4.3-6.35t6.38-4.28T24,4q4.15,0 7.8,1.57t6.35,4.28t4.28,6.35T44,24q0,4.1-1.57,7.75t-4.28,6.38t-6.35,4.3T24,44Zm0-3q7.1,0 12.05-4.98T41,24q0-7.1-4.95-12.05T24,7q-7.05,0-12.02,4.95T7,24q0,7.05 4.98,12.02T24,41Zm0-17Z\"/></svg>"
+const copyArt="<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\" height=\"48px\" width=\"48px\" fill=\"currentColor\"><path d=\"M15,38q-1.2,0-2.1-0.9T12,35V7q0-1.2 0.9-2.1T15,4H37q1.2,0 2.1,0.9T40,7V35q0,1.2-0.9,2.1T37,38H15Zm0-3H37V7H15V35ZM9,44q-1.2,0-2.1-0.9T6,41V10H9V41H34v3H9Zm6-9V7V35Z\"/></svg>"
+async function copyName(i,button){
+ const value=birds[i][2],status=button.closest('article').querySelector('[role=status]')
+ status.textContent=''
+ try{
+  await navigator.clipboard.writeText(value)
+ }catch{
+  const field=document.createElement('textarea')
+  field.readOnly=true
+  field.value=value
+  field.style.cssText='position:fixed;top:0;left:0;opacity:0;font-size:16px'
+  document.body.append(field)
+  let copied=false
+  try{
+   field.select()
+   field.setSelectionRange(0,value.length)
+   copied=document.execCommand('copy')
+  }catch{}finally{field.remove();button.focus({preventScroll:true})}
+  if(!copied){status.textContent='Select and copy '+value;return}
+ }
+ clearTimeout(button.restore)
+ button.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m4 13 5 5L20 6"/></svg>'
+ status.textContent='Copied '+value
+ status.classList.add('copyNotice')
+ button.restore=setTimeout(()=>{
+  button.innerHTML=copyArt
+  if(status.classList.contains('copyNotice')){status.textContent='';status.classList.remove('copyNotice')}
+ },1500)
+}
 function sound(b){
- const syllables=b[3].split(' ')
- const chars=[...b[2]].map((k,i)=>'<a title="CUHK dictionary" target=_blank href="https://humanum.arts.cuhk.edu.hk/Lexis/lexi-can/'+codes[k]+'">'+k+'<span>'+syllables[i]+'</span></a>')
- const lastChar=chars.pop()
- return '<div class=sound>'+chars.join('')+'<span class=lastSound>'+lastChar+'<button class=pronounce title="Play Cantonese name" aria-label="Play Cantonese name" onclick="say('+birds.indexOf(b)+',this)">'+namePlay+'</button></span></div>'
+ const syllables=b[3].trim().split(/\s+/)
+ const chars=[...b[2]].map((k,i)=>'<a title="CUHK dictionary" aria-label="'+k+' '+syllables[i]+'" target=_blank href="https://humanum.arts.cuhk.edu.hk/Lexis/lexi-can/'+codes[k]+'">'+k+'</a>')
+ const id=birds.indexOf(b)
+ return '<div class=sound><div class=readings><div class=chinese lang=zh-Hant-HK>'+chars.join('')+'</div><div class=jyutping lang=yue-Latn>'+syllables.join(' ')+'</div></div><div class=nameTools><button class=pronounce title="Play Cantonese name" aria-label="Play Cantonese name" onclick="say('+id+',this)">'+namePlay+'</button><button class=copyName title="Copy Chinese name" aria-label="Copy Chinese name" onclick="copyName('+id+',this)">'+copyArt+'</button></div></div>'
 }
 window.speechSynthesis?.getVoices()
 function say(i,el){
  stopCall()
  let s=window.speechSynthesis,v=s?.getVoices().find(v=>/^(yue|zh[-_]HK|zh[-_]Hant[-_]HK)/i.test(v.lang))
- function fail(){el.closest('article').querySelector('[role=status]').textContent='No Cantonese voice available. Tap each Chinese character for CUHK pronunciation help.'}
+ function fail(){const status=el.closest('article').querySelector('[role=status]');status.classList.remove('copyNotice');status.textContent='No Cantonese voice available. Tap each Chinese character for CUHK pronunciation help.'}
  if(!v)return fail()
  let a=new SpeechSynthesisUtterance(birds[i][2]);a.voice=v;a.lang=v.lang;a.rate=.8;a.onerror=fail;s.cancel();s.speak(a)
 }
@@ -320,9 +349,9 @@ function callControl(id){
  const label=available?'Play bird call':'Bird call unavailable'
  return '<button title="'+label+'" aria-label="'+label+'" '+(available?'onclick="playCall('+id+')"':'disabled')+'>'+art[2]+'</button>'
 }
-function identity(b){
+function identity(b,summary=''){
  const i=lookup.get(b),p=profiles[i]
- return '<button class=thumb onclick="photo('+i+')" aria-label="Enlarge photo of '+b[4]+'"><img loading=lazy decoding=async src="'+photoURL(p)+'" referrerpolicy="no-referrer" alt="'+b[4]+'"></button><h3>'+b[4]+'</h3><i>'+b[1]+'</i>'+sound(b)+
+ return '<div class=birdHead><button class=thumb onclick="photo('+i+')" aria-label="Enlarge photo of '+b[4]+'"><img loading=lazy decoding=async src="'+photoURL(p)+'" referrerpolicy="no-referrer" alt="'+b[4]+'"></button><div class=birdName><h3>'+b[4]+'</h3><i>'+b[1]+'</i>'+sound(b)+summary+'</div></div>'+
  '<div class=actions><button title="Notes" aria-label="Notes" aria-expanded=false onclick="fieldToggle(this)">'+art[0]+'</button><a target=_blank rel=noopener title="Images" aria-label="Images" href="'+p.url+'">'+art[1]+'</a>'+callControl(p.id)+'</div><div class=muted role=status></div><div class=notes hidden><p>'+p.tip+'</p><p class=muted>'+p.check+'</p></div>'
 }
 function catalog(limit=20){
@@ -448,7 +477,7 @@ const frequency=colourScores.map(table=>Object.fromEntries(Object.entries(table)
 // Reuse recent cards and their image elements. Native lazy loading and HTTP caching still apply.
 const cardCache=new Map()
 function updateTable(card){
- if(!card.details.open||card.version===revision)return
+ if(card.table.hidden||card.version===revision)return
  const html=settingsTable(compare(card.p).rows)
  if(card.lastHTML!==html){card.table.innerHTML=html;card.lastHTML=html}
  card.version=revision
@@ -460,17 +489,22 @@ function getCard(r){
  else{
   const el=document.createElement('article')
   const bars=p.c.map((cs,j)=>'<span title="'+zones[j]+' · '+cs.join('/')+'" style="background:'+palette[cs[0]]+'"></span>').join('')
-  el.innerHTML='<div class=row><small>'+rangeText(p)+' · '+nearest((p.lo+p.hi)/2)[0]+'</small><div class=bar>'+bars+'</div></div>'+identity(p.bird)+
-   '<details class=allSettings data-id="'+i+'"><summary class=tally title="All settings"><span class=match></span><span class=close></span><span class=different></span></summary><div class=tableSlot></div></details><button class=primary onclick="loadBird('+i+')">Try settings</button>'
-  card={p,el,details:el.querySelector('details'),table:el.querySelector('.tableSlot'),counts:el.querySelectorAll('.tally span'),length:el.querySelector('small')}
-  card.details.addEventListener('toggle',()=>updateTable(card))
+  const summary='<button class=tally title="All settings" aria-expanded=false aria-controls="settings-'+i+'"><span class=match></span><span class=close></span><span class=different></span></button>'
+  el.innerHTML='<div class=row><small>'+rangeText(p)+' · '+nearest((p.lo+p.hi)/2)[0]+'</small><div class=bar>'+bars+'</div></div>'+identity(p.bird,summary)+
+   '<div class=tableSlot id="settings-'+i+'" hidden></div><button class=primary onclick="loadBird('+i+')">Try settings</button>'
+  card={p,el,summary:el.querySelector('.tally'),table:el.querySelector('.tableSlot'),counts:el.querySelectorAll('.tally span'),length:el.querySelector('small')}
+  card.summary.addEventListener('click',()=>{
+   card.table.hidden=!card.table.hidden
+   card.summary.setAttribute('aria-expanded',String(!card.table.hidden))
+   updateTable(card)
+  })
  }
  cardCache.set(i,card)
  if(card.length.className!==r.level)card.length.className=r.level
  for(const [j,name] of ['match','close','different'].entries()){
   if(card[name]!==r[name]){
    card[name]=r[name]
-   card.counts[j].textContent=r[name]+' '+name
+   card.counts[j].innerHTML='<b>'+r[name]+'</b> '+name
   }
  }
  updateTable(card)
@@ -528,3 +562,29 @@ resetAll()
 
 const guideObserver=new ResizeObserver(linkSwatches)
 guideObserver.observe(bird);guideObserver.observe(document.getElementById('leaders'))
+
+// A backdrop click targets the dialog itself. Ignore padding and drags from inside.
+for(const dialog of [photoBox,callBox,picker]){
+ let startedOutside=false
+ function outside(e){
+  const box=dialog.getBoundingClientRect()
+  return e.target===dialog&&(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)
+ }
+ dialog.addEventListener('pointerdown',e=>{startedOutside=outside(e)})
+ dialog.addEventListener('click',e=>{
+  if(startedOutside&&outside(e))dialog.close()
+  startedOutside=false
+ })
+}
+document.addEventListener('click',e=>{
+ const target=e.target
+ for(const trigger of document.querySelectorAll('article [aria-expanded="true"]')){
+  if(trigger.contains(target))continue
+  const card=trigger.closest('article')
+  const panel=card.querySelector(trigger.classList.contains('tally')?'.tableSlot':'.notes')
+  if(panel&&!panel.contains(target)){
+   panel.hidden=true
+   trigger.setAttribute('aria-expanded','false')
+  }
+ }
+})
