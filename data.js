@@ -47,23 +47,22 @@ function optionIcon(i,j){
  const box=i===7?'-84 -64 168 128':'-102 -63 204 126'
  return '<svg aria-hidden="true" focusable="false" viewBox="'+box+'" fill="#bfd5c9" stroke-linejoin="round" stroke-linecap="round">'+optionArt[i][j]+'</svg>'
 }
-// Balance the last row without stretching any individual option.
+// Balance row counts, leaving the last row free to share space with a square info button.
+function arrangeRow(group,cols){
+ const buttons=group.children,n=buttons.length
+ if(!n)return
+ const rows=Math.ceil(n/cols)
+ let index=0
+ for(let row=0;row<rows;row++){
+  const count=Math.ceil((n-index)/(rows-row))
+  for(let j=0;j<count;j++)buttons[index++].style.setProperty('--row-size',count)
+ }
+}
 function arrangeTiles(panel){
  const width=panel.clientWidth
  if(!width)return
  const cols=width>=475?5:width>=356?4:width>=258?3:2
- panel.style.setProperty('--columns',cols)
- for(const group of panel.querySelectorAll('.tiles')){
-  const buttons=[...group.children],rows=Math.ceil(buttons.length/cols)
-  let left=buttons.length,idx=0
-  for(let row=0;row<rows;row++){
-   const count=Math.ceil(left/(rows-row))
-   for(let j=0;j<count;j++){
-    buttons[idx++].style.gridColumn=(cols-count+1+2*j)+' / span 2'
-   }
-   left-=count
-  }
- }
+ for(const group of panel.querySelectorAll('.tiles'))arrangeRow(group,cols)
 }
 const tileObserver=new ResizeObserver(changes=>changes.forEach(({target})=>arrangeTiles(target)))
 tileObserver.observe(shape);tileObserver.observe(context)

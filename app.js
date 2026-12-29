@@ -1,7 +1,16 @@
 const photoURL=p=>p.image
 const refs=[['Goldcrest',9,0],['Blue Tit',12,6],['House Sparrow',16,11],['Starling',21,7],['Collared Dove',32,12],['Coot',38,1],['Avocet',43,2],['Magpie',46,4],['Buzzard',53,3],['Mallard',55,8],['Greylag Goose',83,5],['Golden Eagle',90,9],['White-tailed eagle',97,10],['Canada Goose',101,13]]
 const nearest=x=>refs.reduce((a,b)=>Math.abs(b[1]-x)<Math.abs(a[1]-x)?b:a)
-let lengthCm=null,colors,chosen
+// The model renders the latest selection. Ranking uses every alternative once per trait.
+let lengthCm=null,colors,chosen,choices,sizes=[]
+function toggleOption(list,value,key=v=>v){
+ const index=list.findIndex(v=>key(v)===key(value))
+ if(index<0)list.push(value)
+ else list.splice(index,1)
+}
+function observedTrait(i){
+ return choices[i].map(v=>labels[i]?description(i,v):entries[i][1][v]).join(' / ')
+}
 const entries=Object.entries(traits).map(([n,x])=>[n,x.split('|')])
 const middleSize=32,anchors=[7,9,16,32,55,101,183],stops=[0,5,25,50,75,95,100]
 function project(value,from,to){
@@ -43,25 +52,37 @@ function stepTo(n){
  window.scrollTo(0,0)
 }
 function page(n){birdToggle.setAttribute("aria-expanded",String(!n&&idview.dataset.step!=="4"));idview.hidden=!!n;names.hidden=!n;namesToggle.classList.toggle('on',!!n);namesToggle.setAttribute('aria-pressed',String(!!n));if(n)catalog();scrollTo(0,0)}
-function resetAll(){if(idview.hidden)page(0);stepTo(0);colors=zones.map(()=>[]);chosen=entries.map(()=>null);controls();setSize(null)}
+function resetAll(){if(idview.hidden)page(0);stepTo(0);colors=zones.map(()=>[]);chosen=entries.map(()=>null);choices=entries.map(()=>[]);controls();setSize(null)}
 const sizeButtons=document.querySelectorAll('.sizeScale button')
 function setSize(x,drag=false){
+ if(drag||x==null)sizes=x==null?[]:[x]
+ else toggleOption(sizes,x)
+ lengthCm=sizes.at(-1)??null
  sizeButtons.forEach((button,i)=>{
-  const selected=x===anchors[i+1]
+  const selected=sizes.includes(anchors[i+1])
   button.classList.toggle('on',selected)
   button.setAttribute('aria-pressed',String(selected))
  })
- lengthCm=x;if(!drag)size.value=sizePosition(x??middleSize);
- sz.textContent=x?'≈ '+Math.round(x)+' cm':'32 cm · unset'
- sz.textContent=nearest(x??middleSize)[0]+' · '+sz.textContent
+ if(!drag)size.value=sizePosition(lengthCm??middleSize)
+ sz.textContent=sizes.length>1?sizes.map(v=>nearest(v)[0]+' ≈ '+Math.round(v)+' cm').join(' / '):
+  nearest(lengthCm??middleSize)[0]+' · '+(lengthCm?'≈ '+Math.round(lengthCm)+' cm':'32 cm · unset')
  size.setAttribute('aria-valuetext',sz.textContent)
  if(drag)scheduleDraw(false);else finishDrag()
 }
+function lengthFit(p){
+ let distance=Infinity,level='unseen'
+ for(const cm of sizes){
+  const d=Math.max(0,p.lo-cm,cm-p.hi)
+  if(!d)return {distance:0,level:'match'}
+  distance=Math.min(distance,d)
+  if(d<=.2*cm)level='close'
+  else if(level==='unseen')level='different'
+ }
+ return {distance:sizes.length?distance:0,level}
+}
 const pairedTraits={1:'Bill',4:'Tail'}
 function pairSummary(i){
- const length=chosen[i]==null?'':description(i,chosen[i])
- const kind=chosen[i+1]==null?'':entries[i+1][1][chosen[i+1]]
- return [length,kind==='Cone'?'Conical':kind].filter(Boolean).join(' · ')||'Unset'
+ return [observedTrait(i),observedTrait(i+1).replace(/\bCone\b/g,'Conical')].filter(Boolean).join(' · ')||'Unset'
 }
 const clueHelp={
  Place:{
@@ -118,10 +139,10 @@ function clueInfoButton(title,i){
 function controls(){
  const html=entries.map(([n,opts],i)=>{
   const sliding=!!labels[i],max=opts.length-1,pos=chosen[i]??max/2
-  const label=sliding?description(i,pos)+(chosen[i]==null?' · unset':''):''
+  const label=sliding?(observedTrait(i)||description(i,pos)+' · unset'):''
   const slider=sliding?'<input type=range aria-label="'+n+'" aria-valuetext="'+label+'" min=0 max="'+max+'" step="0.01" value="'+pos+'" oninput="slide(this,'+i+')" onchange="finishDrag()">':''
   const buttons=(labels[i]||opts).map((o,j)=>{
-   const value=sliding?max*j/4:j,active=chosen[i]!=null&&(sliding?description(i,pos)===o:chosen[i]===j)
+   const value=sliding?max*j/4:j,active=choices[i].some(v=>bucket(i,v)===j)
    const art=optionArt[i],name=o==='Cone'?'Conical':o
    const attrs=art?'aria-label="'+name+'" title="'+name+'" ':''
    return '<button '+attrs+'aria-pressed="'+active+'" class="'+(active?'on':'')+'" onclick="choose('+i+','+value+')">'+(art?optionIcon(i,j):o)+'</button>'
@@ -224,6 +245,8 @@ function linkSwatches(){
 }
 let activePatch=0
 function dot(c){return '<span class=dot style="background:'+colourCode(c)+'"></span>'}
+function paintColumns(){return matchMedia('(max-width:480px)').matches?2:3}
+window.addEventListener('resize',()=>{if(picker.open)arrangeRow(paints,paintColumns())})
 function refreshPicker(){
  const cs=colors[activePatch]
  const count=c=>frequency[activePatch][c]
@@ -237,6 +260,7 @@ function refreshPicker(){
   b.onclick=()=>updatePatch(cs.includes(c)?cs.filter(v=>v!==c):[...cs,c])
   paints.insertBefore(b,rgbToggle)
  }
+ arrangeRow(paints,paintColumns())
 }
 function updatePatch(cs){
  colors[activePatch]=cs
@@ -306,6 +330,7 @@ function applyRGB(){
  toggleRGB();picker.scrollTop=0
 }
 function slide(el,i){
+ choices[i]=[+el.value]
  chosen[i]=+el.value
  let text=description(i,chosen[i])
  el.parentElement.querySelector('output').textContent=pairedTraits[i]?pairSummary(i):text
@@ -314,16 +339,21 @@ function slide(el,i){
  scheduleDraw()
 }
 function choose(i,j){
- chosen[i]=chosen[i]===j?null:j
- if(labels[i])controls()
- else{
-  const panel=i<9?shape:context
-  if(pairedTraits[i-1])document.getElementById('summary'+(i-1)).textContent=pairSummary(i-1)
-  panel.querySelectorAll('[data-trait="'+i+'"] button[aria-pressed]').forEach((b,k)=>{
-   b.classList.toggle('on',chosen[i]===k)
-   b.setAttribute('aria-pressed',String(chosen[i]===k))
-  })
- }
+ toggleOption(choices[i],j,v=>bucket(i,v))
+ chosen[i]=choices[i].at(-1)??null
+ const group=document.querySelector('[data-trait="'+i+'"]')
+ group.querySelectorAll('button[aria-pressed]').forEach((button,k)=>{
+  const active=choices[i].some(v=>bucket(i,v)===k)
+  button.classList.toggle('on',active)
+  button.setAttribute('aria-pressed',String(active))
+ })
+ if(labels[i]){
+  const slider=group.parentElement.querySelector('input')
+  slider.value=chosen[i]??+slider.max/2
+  const text=observedTrait(i)||description(i,+slider.value)+' · unset'
+  slider.setAttribute('aria-valuetext',text)
+  group.parentElement.querySelector('output').textContent=pairedTraits[i]?pairSummary(i):text
+ }else if(pairedTraits[i-1])document.getElementById('summary'+(i-1)).textContent=pairSummary(i-1)
  draw();rank()
 }
 const namePlay="<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\" height=\"48px\" width=\"48px\" fill=\"currentColor\"><path d=\"M19.15,32.5L32.5,24L19.15,15.5v17ZM24,44q-4.1,0-7.75-1.58t-6.38-4.3t-4.3-6.38T4,24q0-4.15 1.58-7.8t4.3-6.35t6.38-4.28T24,4q4.15,0 7.8,1.57t6.35,4.28t4.28,6.35T44,24q0,4.1-1.57,7.75t-4.28,6.38t-6.35,4.3T24,44Zm0-3q7.1,0 12.05-4.98T41,24q0-7.1-4.95-12.05T24,7q-7.05,0-12.02,4.95T7,24q0,7.05 4.98,12.02T24,41Zm0-17Z\"/></svg>"
@@ -453,14 +483,13 @@ function compare(p){
  function add(label,expected,observed,level,weight){
   rows.push({label,expected,observed,level:observed==null?'unseen':level,weight})
  }
- const d=Math.max(0,p.lo-lengthCm,lengthCm-p.hi)
- add('Length',rangeText(p),lengthCm==null?null:Math.round(lengthCm*10)/10+' cm',d===0?'match':d<=.2*lengthCm?'close':'different',3)
+ add('Length',rangeText(p),sizes.length?sizes.map(v=>v+' cm').join(' / '):null,lengthFit(p).level,3)
  entries.forEach(([n,opts],i)=>{
-  let x=chosen[i],y=p.t[i],name=v=>labels[i]?description(i,v):opts[v]
-  if(y==null)return add(n,'Unrecorded',x==null?null:name(x),'unseen',0)
-  let near=labels[i]?Math.abs(labels[i].indexOf(name(x))-labels[i].indexOf(name(y)))===1:
-    related[i]?.some(pair=>pair.includes(x)&&pair.includes(y))
-  add(n,name(y),x==null?null:name(x),name(x)===name(y)?'match':near?'close':'different',weights[i])
+  const y=p.t[i],observed=observedTrait(i)||null
+  if(y==null)return add(n,'Unrecorded',observed,'unseen',0)
+  const expected=labels[i]?description(i,y):opts[y]
+  const best=Math.max(-1,...choices[i].map(v=>traitScores[i][bucket(i,v)][profileIndex.get(p)]))
+  add(n,expected,observed,['different','close','match'][best]||'unseen',weights[i])
  })
  zones.forEach((z,i)=>{
   let a=colors[i].map(family),b=p.c[i]
@@ -503,6 +532,7 @@ const colourScores=zones.map((_,i)=>Object.fromEntries(Object.keys(palette).map(
   return !b.length?-1:b.includes(c)?2:b.some(k=>near.includes(k))?1:0
  })]
 })))
+const profileIndex=new Map(profiles.map((p,i)=>[p,i]))
 const ranking=profiles.map((p,i)=>({i,p}))
 let colourInputs,colourKey,rankKey,revision=0
 const byName=new Intl.Collator('en-GB',{sensitivity:'base'})
@@ -510,7 +540,7 @@ function compareRank(a,b){
  return b.score-a.score||b.match-a.match||a.distance-b.distance
 }
 function scoreBirds(){
- const values=chosen.map((v,i)=>v==null?null:bucket(i,v))
+ const values=choices.map((list,i)=>list.map(v=>bucket(i,v)))
  const key=JSON.stringify(colors)
  if(key!==colourKey){
   colourKey=key
@@ -520,18 +550,22 @@ function scoreBirds(){
    return tables.length===1?tables[0]:tables.reduce((a,b)=>a.map((v,k)=>Math.max(v,b[k])))
   })
  }
- const next=[lengthCm,...values,key].join('|')
+ const next=[sizes,...values,key].join('|')
  if(rankKey===next)return false
  rankKey=next
  revision++
  const clues=[]
- values.forEach((v,i)=>{if(v!=null)clues.push([traitScores[i][v],weights[i]])})
+ values.forEach((list,i)=>{
+  if(!list.length)return
+  const best=list.map(v=>traitScores[i][v]).reduce((a,b)=>a.map((v,k)=>Math.max(v,b[k])))
+  clues.push([best,weights[i]])
+ })
  colourInputs.forEach(table=>{if(table)clues.push([table,2])})
  for(const r of ranking){
   let score=0,match=0,close=0,different=0
-  const d=Math.max(0,r.p.lo-lengthCm,lengthCm-r.p.hi)
-  r.distance=lengthCm==null?0:d
-  r.level=lengthCm==null?'unseen':!d?'match':d<=.2*lengthCm?'close':'different'
+  const fit=lengthFit(r.p)
+  r.distance=fit.distance
+  r.level=fit.level
   if(r.level==='match'){score=6;match++}
   else if(r.level==='close'){score=3;close++}
   else if(r.level==='different')different++
