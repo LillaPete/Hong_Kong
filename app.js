@@ -42,9 +42,15 @@ function stepTo(n){
 
  window.scrollTo(0,0)
 }
-function page(n){birdToggle.setAttribute("aria-expanded",String(!n&&idview.dataset.step!=="4"));idview.hidden=!!n;names.hidden=!n;document.querySelectorAll('nav [data-page]').forEach((b,i)=>b.classList.toggle('on',n==i));if(n)catalog();scrollTo(0,0)}
+function page(n){birdToggle.setAttribute("aria-expanded",String(!n&&idview.dataset.step!=="4"));idview.hidden=!!n;names.hidden=!n;namesToggle.classList.toggle('on',!!n);namesToggle.setAttribute('aria-pressed',String(!!n));if(n)catalog();scrollTo(0,0)}
 function resetAll(){if(idview.hidden)page(0);stepTo(0);colors=zones.map(()=>[]);chosen=entries.map(()=>null);controls();setSize(null)}
+const sizeButtons=document.querySelectorAll('.sizeScale button')
 function setSize(x,drag=false){
+ sizeButtons.forEach((button,i)=>{
+  const selected=x===anchors[i+1]
+  button.classList.toggle('on',selected)
+  button.setAttribute('aria-pressed',String(selected))
+ })
  lengthCm=x;if(!drag)size.value=sizePosition(x??middleSize);
  sz.textContent=x?'≈ '+Math.round(x)+' cm':'32 cm · unset'
  sz.textContent=nearest(x??middleSize)[0]+' · '+sz.textContent
@@ -631,17 +637,6 @@ function rank(limit=20){
  }
  while(cardCache.size>Math.max(64,limit))cardCache.delete(cardCache.keys().next().value)
 }
-function theme(dark){
- document.documentElement.classList.toggle('dark',dark)
- const control=document.getElementById('night')
- control.setAttribute('aria-pressed',String(dark))
- control.title=dark?'Switch to light mode':'Switch to dark mode'
- control.setAttribute('aria-label',control.title)
- document.querySelector('meta[name=theme-color]').content=dark?'#090e0d':'#123d35'
- if(chosen)draw()
- try{localStorage.setItem('maiPoTheme',dark?'dark':'light')}catch{}
-}
-theme(document.documentElement.classList.contains('dark'))
 resetAll()
 
 const guideObserver=new ResizeObserver(linkSwatches)
