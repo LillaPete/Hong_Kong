@@ -57,6 +57,58 @@ function pairSummary(i){
  const kind=chosen[i+1]==null?'':entries[i+1][1][chosen[i+1]]
  return [length,kind==='Cone'?'Conical':kind].filter(Boolean).join(' · ')||'Unset'
 }
+const clueHelp={
+ Place:{
+  Trees:'Among branches or foliage in woodland, a park or a garden.',
+  Reeds:'In or beside tall reeds and other dense wetland plants.',
+  'Open air':'Flying in clear space above the ground or water, away from cover.',
+  Mudflat:'On a broad stretch of exposed wet mud, often visible at low tide.',
+  Pond:'On or around still water, including fishponds and shallow pools.',
+  Channel:'Along a river, stream, drainage channel or tidal creek.'
+ },
+ Action:{
+  Flitting:'Making short, quick flights from one twig or stem to another.',
+  Insectivore:'Catching insects in flight or taking them from leaves or bark.',
+  Perching:'Resting or watching from a branch, wire, post or other support.',
+  Diving:'Plunging into water or swimming below the surface, disappearing from view.',
+  Picking:'Taking individual morsels with quick pecks at the ground, mud or water surface.',
+  Sweeping:'Swinging the bill from side to side through shallow water or soft mud.',
+  Dabbling:'Feeding at the surface or tipping forwards with the tail up and the rear still visible.',
+  Soaring:'Gliding or circling on outstretched wings with little flapping.',
+  Stalking:'Moving slowly towards prey, often pausing before a sudden strike.'
+ },
+ Mark:{
+  'Eye-ring':'A contrasting ring of colour immediately around the eye. It may have a small gap.',
+  'Throat patch':'A distinct area of colour under the bill or on the front of the neck.',
+  Crest:'Feathers on top of the head that form a tuft or point, sometimes raised and sometimes flattened.',
+  'Wing panel':'A broad patch of contrasting colour on the wing. It may be easiest to see in flight.',
+  Cap:'A distinct colour covering the top of the head, like a small hat.',
+  Mask:'A contrasting band across the face that passes through or surrounds the eye.',
+  'Breast band':'A stripe running across the chest, below the throat.',
+  Streaks:'Narrow lines following the feathers, often running down the breast or along the back.',
+  'Wing bars':'One or more narrow stripes across the folded wing, often made by pale feather tips.',
+  Eyebrow:'A stripe above the eye, often extending back towards the neck.',
+  'Contrasting flanks':'The sides of the body below the folded wings differ in colour or pattern from the belly.'
+ }
+}
+const clueDialog=document.getElementById('clueDialog')
+function showClueHelp(i){
+ const [title,options]=entries[i]
+ document.getElementById('clueTitle').textContent=title
+ const list=document.getElementById('clueList')
+ list.replaceChildren()
+ options.forEach(option=>{
+  const term=document.createElement('dt'),text=document.createElement('dd')
+  term.textContent=option
+  text.textContent=clueHelp[title][option]
+  list.append(term,text)
+ })
+ clueDialog.showModal()
+ clueDialog.scrollTop=0
+}
+function clueHeader(title,i){
+ return '<div class="clueHeading">'+title+'<button type="button" class="clueInfo" aria-label="Explain '+title+' options" aria-haspopup="dialog" aria-controls="clueDialog" onclick="showClueHelp('+i+')"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9.25"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r="1.15" stroke="none" fill="currentColor"/></svg></button></div>'
+}
 function controls(){
  const html=entries.map(([n,opts],i)=>{
   const sliding=!!labels[i],max=opts.length-1,pos=chosen[i]??max/2
@@ -69,6 +121,7 @@ function controls(){
    return '<button '+attrs+'aria-pressed="'+active+'" class="'+(active?'on':'')+'" onclick="choose('+i+','+value+')">'+(art?optionIcon(i,j):o)+'</button>'
   }).join('')
   const options='<div role="group" data-trait="'+i+'" aria-label="'+n+'" class="'+(sliding?'scale':'tiles'+(optionArt[i]?' illustrated':''))+'">'+buttons+'</div>'
+  if(clueHelp[n])return '<div class=control>'+clueHeader(n,i)+options+'</div>'
   if(pairedTraits[i-1])return options
   if(pairedTraits[i])return '<label for="length'+i+'">'+pairedTraits[i]+'<output id="summary'+i+'">'+pairSummary(i)+'</output></label>'+slider.replace('<input ','<input id="length'+i+'" ')+options
   return '<div class=control><label>'+n+(sliding?'<output>'+label+'</output>':'')+'</label>'+slider+options+'</div>'
@@ -595,7 +648,7 @@ const guideObserver=new ResizeObserver(linkSwatches)
 guideObserver.observe(bird);guideObserver.observe(document.getElementById('leaders'))
 
 // A backdrop click targets the dialog itself. Ignore padding and drags from inside.
-for(const dialog of [photoBox,callBox,picker]){
+for(const dialog of [photoBox,callBox,picker,clueDialog]){
  let startedOutside=false
  function outside(e){
   const box=dialog.getBoundingClientRect()

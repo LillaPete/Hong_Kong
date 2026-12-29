@@ -45,7 +45,6 @@ button,a,summary,canvas{touch-action:manipulation}
  .phoneOnly{display:block}.measureEnds{font-size:13px}.measureEnds #ref{display:none}
  #measure .row:first-child{flex-wrap:nowrap}#sz{font-size:14px}
  #measure .primary{width:100%;margin-top:12px}
- #idview footer{font-size:13px}
  input[type=range]{-webkit-appearance:none;background:transparent}
  input[type=range]::-webkit-slider-runnable-track{height:7px;background:#cfddd6;border-radius:8px}
  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;margin-top:-11px;width:29px;height:29px;border-radius:50%;background:#176454;border:3px solid white;box-shadow:0 1px 4px #14372c70}
@@ -338,3 +337,15 @@ header #birdToggle{display:flex;align-items:center;justify-content:center;gap:0}
  :is(#results,#library) .nameTools button{width:30px}
  .nameTools svg{width:22px}
 }
+#questions .clueHeading{display:flex;align-items:center;font-weight:650;min-height:44px}
+#questions .clueInfo{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;margin:0;padding:0;border:0;background:transparent;color:inherit}
+.clueInfo svg{width:23px;height:23px}
+#questions .clueInfo:active{background:#759e852e}
+#clueDialog{max-height:82vh;max-height:82dvh;overflow:auto;overscroll-behavior:contain}
+#clueDialog .row{position:sticky;top:calc(-1 * var(--pad));z-index:1;background-color:inherit;padding:6px 0;border-bottom:1px solid var(--rule)}
+#clueTitle{margin:0;font-size:26px}
+#clueDialog button{height:44px;min-height:44px;padding:0 14px}
+#clueList{margin:0 4px 5px;line-height:1.4}
+#clueList dt{font-weight:650;margin:0 0 2px;padding-top:9px}
+#clueList dd{margin:0;padding:0 0 10px;font-size:15px}
+#clueList dd:not(:last-child){border-bottom:1px solid var(--rule)}
