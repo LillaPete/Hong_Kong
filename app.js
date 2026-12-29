@@ -12,6 +12,7 @@ function observedTrait(i){
  return choices[i].map(v=>labels[i]?description(i,v):entries[i][1][v]).join(' / ')
 }
 const entries=Object.entries(traits).map(([n,x])=>[n,x.split('|')])
+const traitLabel=n=>n==='Mark'?'Markings':n
 const middleSize=32,anchors=[7,9,16,32,55,101,183],stops=[0,5,25,50,75,95,100]
 function project(value,from,to){
  const x=Math.max(from[0],Math.min(value,from[from.length-1]))
@@ -144,7 +145,7 @@ const clueHelp={
 const clueDialog=document.getElementById('clueDialog')
 function showClueHelp(i){
  const [title,options]=entries[i]
- document.getElementById('clueTitle').textContent=title
+ document.getElementById('clueTitle').textContent=traitLabel(title)
  const list=document.getElementById('clueList')
  list.replaceChildren()
  options.forEach(option=>{
@@ -157,21 +158,21 @@ function showClueHelp(i){
  clueDialog.scrollTop=0
 }
 function clueInfoButton(title,i){
- return '<button type="button" class="clueInfo" aria-label="Explain '+title+' options" aria-haspopup="dialog" aria-controls="clueDialog" onclick="showClueHelp('+i+')"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9.25"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r="1.15" stroke="none" fill="currentColor"/></svg></button>'
+ return '<button type="button" class="clueInfo" aria-label="Explain '+traitLabel(title)+' options" aria-haspopup="dialog" aria-controls="clueDialog" onclick="showClueHelp('+i+')"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9.25"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r="1.15" stroke="none" fill="currentColor"/></svg></button>'
 }
 function controls(){
  const html=entries.map(([n,opts],i)=>{
   const sliding=!!labels[i],max=opts.length-1,pos=chosen[i]??max/2
   const label=sliding?(observedTrait(i)||description(i,pos)+' · unset'):''
-  const slider=sliding?'<input type=range aria-label="'+n+'" aria-valuetext="'+label+'" min=0 max="'+max+'" step="0.01" value="'+pos+'" oninput="slide(this,'+i+')" onchange="finishDrag()">':''
+  const slider=sliding?'<input type=range aria-label="'+traitLabel(n)+'" aria-valuetext="'+label+'" min=0 max="'+max+'" step="0.01" value="'+pos+'" oninput="slide(this,'+i+')" onchange="finishDrag()">':''
   const buttons=(labels[i]||opts).map((o,j)=>{
    const value=sliding?max*j/4:j,active=choices[i].some(v=>bucket(i,v)===j)
    const art=optionArt[i],name=o==='Cone'?'Conical':o
    const attrs=art?'aria-label="'+name+'" title="'+name+'" ':''
    return '<button '+attrs+'aria-pressed="'+active+'" class="'+(active?'on':'')+'" onclick="choose('+i+','+value+')">'+(art?optionIcon(i,j):o)+'</button>'
   }).join('')
-  const options='<div role="group" data-trait="'+i+'" aria-label="'+n+'" class="'+(sliding?'scale':'tiles'+(optionArt[i]?' illustrated':''))+'">'+buttons+(clueHelp[n]?clueInfoButton(n,i):'')+'</div>'
-  if(clueHelp[n])return '<div class=control><div class=clueHeading>'+n+'</div>'+options+'</div>'
+  const options='<div role="group" data-trait="'+i+'" aria-label="'+traitLabel(n)+'" class="'+(sliding?'scale':'tiles'+(optionArt[i]?' illustrated':''))+'">'+buttons+(clueHelp[n]?clueInfoButton(n,i):'')+'</div>'
+  if(clueHelp[n])return '<div class=control><div class=clueHeading>'+traitLabel(n)+'</div>'+options+'</div>'
   if(pairedTraits[i-1])return options
   if(pairedTraits[i])return '<label for="length'+i+'">'+pairedTraits[i]+'<output id="summary'+i+'">'+pairSummary(i)+'</output></label>'+slider.replace('<input ','<input id="length'+i+'" ')+options
   return '<div class=control><label>'+n+(sliding?'<output>'+label+'</output>':'')+'</label>'+slider+options+'</div>'
@@ -672,13 +673,13 @@ function compare(p){
   rows.push({label,expected,observed,level:observed==null?'unseen':level,weight})
  }
  const fit=lengthFit(p)
- add('Length',rangeText(p),sizes.length?sizes.map(v=>v+' cm').join(' / '):null,fit.level,sizeWeight)
+ add('Size',rangeText(p),sizes.length?sizes.map(v=>v+' cm').join(' / '):null,fit.level,sizeWeight)
  entries.forEach(([n,opts],i)=>{
   const y=p.t[i],observed=observedTrait(i)||null
-  if(y==null)return add(n,'Unrecorded',observed,'unseen',0)
+  if(y==null)return add(traitLabel(n),'Unrecorded',observed,'unseen',0)
   const expected=labels[i]&&i!==billIndex?description(i,y):opts[y]
   const best=Math.max(-1,...choices[i].map(v=>traitScores[i][bucket(i,v)][profileIndex.get(p)]))
-  add(n,expected,observed,['different','close','match'][best]||'unseen',weights[i])
+  add(traitLabel(n),expected,observed,['different','close','match'][best]||'unseen',weights[i])
  })
  zones.forEach((z,i)=>{
   let a=colors[i].map(family),b=p.c[i]
