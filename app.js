@@ -70,7 +70,8 @@ function setSize(x,drag=false){
  if(drag)scheduleDraw(false);else finishDrag()
 }
 // Measure the gap to the nearest endpoint, relative to the observer's estimate.
-const sizeWeight=16,colourWeight=6
+const sizeWeight=16
+const colourWeights=zones.map(zone=>zone==='Bill'||zone==='Legs'?9:6)
 function lengthFit(p){
  if(!sizes.length)return {distance:0,level:'unseen',credit:0,factor:1}
  let distance=Infinity
@@ -503,7 +504,7 @@ function compare(p){
   if(!b.length)return add(z,"Unrecorded",null,"unseen",0)
   let same=a.some(c=>b.includes(c))
   let near=a.some(c=>b.some(k=>closeColours.some(group=>group.includes(c)&&Math.abs(group.indexOf(k)-group.indexOf(c))===1)))
-  add(z,b.join(' / '),a.length?colors[i].map(c=>palette[c]?c:c+' ('+family(c)+')').join(' / '):null,same?'match':near?'close':'different',colourWeight)
+  add(z,b.join(' / '),a.length?colors[i].map(c=>palette[c]?c:c+' ('+family(c)+')').join(' / '):null,same?'match':near?'close':'different',colourWeights[i])
  })
  const counts={match:0,close:0,different:0,unseen:0}
  let score=0
@@ -571,7 +572,7 @@ function scoreBirds(){
   const best=list.map(v=>traitScores[i][v]).reduce((a,b)=>a.map((v,k)=>Math.max(v,b[k])))
   clues.push([best,weights[i]])
  })
- colourInputs.forEach(table=>{if(table)clues.push([table,colourWeight])})
+ colourInputs.forEach((table,i)=>{if(table)clues.push([table,colourWeights[i]])})
  for(const r of ranking){
   let score=0,match=0,close=0,different=0
   const fit=lengthFit(r.p)
