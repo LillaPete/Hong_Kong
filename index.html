@@ -14,7 +14,7 @@
 <button class="phoneOnly primary" onclick="stepTo(1)">Colour →</button></div>
 <div class=board><div id=swTop class=swatches></div><canvas width=960 height=570 id=bird aria-label="Bird colour map in three-quarter view. Choose a square to edit a patch."></canvas><div class=swatches id=swBottom></div><svg id=leaders aria-hidden=true></svg></div>
 <div id=paintPanel><button class="primary phoneOnly" style="width:100%" onclick="stepTo(2)">Shape →</button></div>
-<div id=formPanel><h3>Shape & proportions</h3><div id=shape></div></div><div id=cluePanel><h3>Place, behaviour & markings</h3><div id=context></div></div>
+<div id=formPanel><div id=shape></div></div><div id=cluePanel><h3>Place, behaviour & markings</h3><div id=context></div></div>
 </div><div id=matchPanel><div class=row><h2 id=heading>Species cards</h2><small>442 profiles</small></div><div id=results></div></div></section><button id=liveBird hidden onclick="stepTo(4)" title="View closest matches"></button><div id=dock role=group aria-label="Identification steps"><button class=on onclick="stepTo(0)">Size</button><button onclick="stepTo(1)">Colour</button><button onclick="stepTo(2)">Shape</button><button onclick="stepTo(3)">Clues</button><button onclick="stepTo(4)">Matches</button></div></div>
 <div id=names hidden><h1>February checklist</h1><div class="listTools">
  <select id="areaFilter" aria-label="Location" onchange="catalog()"><option value="hk">Hong Kong</option><option value="mai">Mai Po</option></select>
