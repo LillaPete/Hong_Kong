@@ -222,14 +222,14 @@ function refreshPicker(){
  const cs=colors[activePatch]
  const count=c=>frequency[activePatch][c]
  const order=[...cs.filter(c=>!palette[c]),...Object.keys(palette).sort((a,b)=>count(b)-count(a))]
- paints.innerHTML=''
+ paints.replaceChildren(rgbToggle)
  for(let c of order){
   let b=document.createElement('button')
   b.innerHTML=dot(c)+(palette[c]?c:c+' · '+family(c))
   b.className=cs.includes(c)?'on':''
   b.setAttribute('aria-pressed',String(cs.includes(c)))
   b.onclick=()=>updatePatch(cs.includes(c)?cs.filter(v=>v!==c):[...cs,c])
-  paints.append(b)
+  paints.insertBefore(b,rgbToggle)
  }
 }
 function updatePatch(cs){
@@ -237,7 +237,7 @@ function updatePatch(cs){
  refreshPicker();paintSwatches();draw();rank()
 }
 function pick(i){
- activePatch=i;patch.textContent=zones[i]
+ activePatch=i;patch.textContent=zones[i]+' Colour'
  rgbPanel.hidden=true;rgbToggle.setAttribute('aria-expanded','false')
  refreshPicker()
  if(!picker.open)picker.showModal()
