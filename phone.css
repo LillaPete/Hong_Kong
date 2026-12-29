@@ -337,9 +337,9 @@ header #birdToggle{display:flex;align-items:center;justify-content:center;gap:0}
  :is(#results,#library) .nameTools button{width:30px}
  .nameTools svg{width:22px}
 }
-#questions .clueHeading{display:flex;align-items:center;font-weight:650;min-height:44px}
-#questions .clueInfo{display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;margin:0;padding:0;border:0;background:transparent;color:inherit}
-.clueInfo svg{width:23px;height:23px}
+#questions .clueHeading{font-weight:650;min-height:24px;line-height:1.2;margin-bottom:4px}
+#questions .tiles .clueInfo{display:grid;place-items:center}
+.clueInfo svg{width:25px;height:25px}
 #questions .clueInfo:active{background:#759e852e}
 #clueDialog{max-height:82vh;max-height:82dvh;overflow:auto;overscroll-behavior:contain}
 #clueDialog .row{position:sticky;top:calc(-1 * var(--pad));z-index:1;background-color:inherit;padding:6px 0;border-bottom:1px solid var(--rule)}

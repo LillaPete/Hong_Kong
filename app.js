@@ -106,8 +106,8 @@ function showClueHelp(i){
  clueDialog.showModal()
  clueDialog.scrollTop=0
 }
-function clueHeader(title,i){
- return '<div class="clueHeading">'+title+'<button type="button" class="clueInfo" aria-label="Explain '+title+' options" aria-haspopup="dialog" aria-controls="clueDialog" onclick="showClueHelp('+i+')"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9.25"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r="1.15" stroke="none" fill="currentColor"/></svg></button></div>'
+function clueInfoButton(title,i){
+ return '<button type="button" class="clueInfo" aria-label="Explain '+title+' options" aria-haspopup="dialog" aria-controls="clueDialog" onclick="showClueHelp('+i+')"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="9.25"/><path d="M12 11v6"/><circle cx="12" cy="7.5" r="1.15" stroke="none" fill="currentColor"/></svg></button>'
 }
 function controls(){
  const html=entries.map(([n,opts],i)=>{
@@ -120,8 +120,8 @@ function controls(){
    const attrs=art?'aria-label="'+name+'" title="'+name+'" ':''
    return '<button '+attrs+'aria-pressed="'+active+'" class="'+(active?'on':'')+'" onclick="choose('+i+','+value+')">'+(art?optionIcon(i,j):o)+'</button>'
   }).join('')
-  const options='<div role="group" data-trait="'+i+'" aria-label="'+n+'" class="'+(sliding?'scale':'tiles'+(optionArt[i]?' illustrated':''))+'">'+buttons+'</div>'
-  if(clueHelp[n])return '<div class=control>'+clueHeader(n,i)+options+'</div>'
+  const options='<div role="group" data-trait="'+i+'" aria-label="'+n+'" class="'+(sliding?'scale':'tiles'+(optionArt[i]?' illustrated':''))+'">'+buttons+(clueHelp[n]?clueInfoButton(n,i):'')+'</div>'
+  if(clueHelp[n])return '<div class=control><div class=clueHeading>'+n+'</div>'+options+'</div>'
   if(pairedTraits[i-1])return options
   if(pairedTraits[i])return '<label for="length'+i+'">'+pairedTraits[i]+'<output id="summary'+i+'">'+pairSummary(i)+'</output></label>'+slider.replace('<input ','<input id="length'+i+'" ')+options
   return '<div class=control><label>'+n+(sliding?'<output>'+label+'</output>':'')+'</label>'+slider+options+'</div>'
@@ -313,7 +313,7 @@ function choose(i,j){
  else{
   const panel=i<9?shape:context
   if(pairedTraits[i-1])document.getElementById('summary'+(i-1)).textContent=pairSummary(i-1)
-  panel.querySelectorAll('[data-trait="'+i+'"] button').forEach((b,k)=>{
+  panel.querySelectorAll('[data-trait="'+i+'"] button[aria-pressed]').forEach((b,k)=>{
    b.classList.toggle('on',chosen[i]===k)
    b.setAttribute('aria-pressed',String(chosen[i]===k))
   })
