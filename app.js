@@ -21,9 +21,14 @@ function project(value,from,to){
 function sizeAt(position){return Math.round(project(position,stops,anchors)*10)/10}
 function sizePosition(cm){return project(cm,anchors,stops)}
 function rangeText(p){return (p.lo===p.hi?p.lo:p.lo+'–'+p.hi)+' cm'}
+const compactLayout=matchMedia('(max-width:790px),(max-width:970px) and (max-height:520px)')
 let previousStep=0,frame=0
 function toggleBird(){
  if(idview.hidden){page(0);stepTo(previousStep);return}
+ if(compactLayout.matches){
+  stepTo(matchPanel.getBoundingClientRect().top<=document.querySelector('header').offsetHeight+20?0:4)
+  return
+ }
  stepTo(idview.dataset.step==='4'?previousStep:4)
 }
 const labels={
@@ -43,6 +48,13 @@ function finishDrag(){cancelAnimationFrame(frame);frame=0;rank();draw()}
 
 function stepTo(n){
  if(n===4&&rankTimer)rank()
+ if(compactLayout.matches){
+  idview.dataset.step='0'
+  birdToggle.setAttribute('aria-expanded','true')
+  if(n===0)window.scrollTo(0,0)
+  else [null,diagramPanel,formPanel,cluePanel,matchPanel][n]?.scrollIntoView({block:'start'})
+  return
+ }
  if(n!==4)previousStep=n
  birdToggle.setAttribute('aria-expanded',String(n!==4))
  idview.dataset.step=n
@@ -812,23 +824,31 @@ function getCard(r){
  updateTable(card)
  return card.el
 }
-const suggestionMedia=matchMedia('(max-width:790px),(max-width:970px) and (max-height:520px)')
+const suggestionMedia=compactLayout
 const suggestionPanels=[liveBird,document.getElementById('pickerBirds')]
 let latestSuggestions=[]
 function renderSuggestions(matches){
  latestSuggestions=matches
  for(const panel of suggestionPanels){
   const track=panel.querySelector('.suggestTrack')
-  const shown=suggestionMedia.matches&&matches.length>0
+  const vertical=panel===liveBird
+  const shown=suggestionMedia.matches&&(vertical||matches.length>0)
   panel.hidden=!shown
-  if(!shown){track.replaceChildren();track.scrollLeft=0;continue}
+  if(!shown||!matches.length){
+   track.replaceChildren();track.scrollLeft=0;track.scrollTop=0;track.dataset.order=''
+   panel.querySelector('.suggestHead strong').textContent='Suggestions'
+   continue
+  }
   const limit=20,rows=matches.slice(0,limit)
   const key=rows.map(r=>r.i).join(',')
   if(track.dataset.order!==key||!track.children.length){
-   const previous=track.scrollLeft
-   const anchor=Array.from(track.children).find(el=>el.offsetLeft+el.offsetWidth>previous+track.offsetLeft)
+   const axis=vertical?'scrollTop':'scrollLeft'
+   const edge=vertical?'top':'left',far=vertical?'bottom':'right'
+   const previous=track[axis]
+   const origin=track.getBoundingClientRect()[edge]
+   const anchor=Array.from(track.children).find(el=>el.getBoundingClientRect()[far]>origin)
    const anchorKey=anchor?.dataset.variant
-   const offset=anchor?anchor.offsetLeft-track.offsetLeft-previous:0
+   const offset=anchor?anchor.getBoundingClientRect()[edge]-origin:0
    const cards=rows.map(({p,i})=>{
     const button=document.createElement('button')
     button.type='button';button.className='suggestCard';button.dataset.variant=i
@@ -846,9 +866,9 @@ function renderSuggestions(matches){
    track.replaceChildren(...cards)
    track.dataset.order=key
    const retained=cards.find(el=>el.dataset.variant===anchorKey)
-   track.scrollLeft=previous>0&&retained?retained.offsetLeft-track.offsetLeft-offset:0
+   track[axis]=previous>0&&retained?retained.getBoundingClientRect()[edge]-track.getBoundingClientRect()[edge]+track[axis]-offset:0
   }
-  panel.querySelector('.suggestHead strong').textContent='Suggested birds · '+rows.length+(matches.length>rows.length?' of '+matches.length:'')
+  panel.querySelector('.suggestHead strong').textContent=vertical?'Matches · '+rows.length:'Suggested birds · '+rows.length+(matches.length>rows.length?' of '+matches.length:'')
  }
 }
 for(const panel of suggestionPanels){
@@ -857,10 +877,16 @@ for(const panel of suggestionPanels){
   stepTo(4)
  }
 }
-suggestionMedia.addEventListener('change',()=>renderSuggestions(latestSuggestions))
-new ResizeObserver(()=>{
- if(liveBird.offsetHeight)idview.style.setProperty('--suggest-h',liveBird.offsetHeight+'px')
-}).observe(liveBird)
+suggestionMedia.addEventListener('change',()=>{
+ if(suggestionMedia.matches)idview.dataset.step='0'
+ renderSuggestions(latestSuggestions)
+})
+const guideHeader=document.querySelector('header')
+const layoutObserver=new ResizeObserver(()=>{
+ idview.style.setProperty('--guide-header',guideHeader.offsetHeight+'px')
+ idview.style.setProperty('--diagram-height',diagramPanel.offsetHeight+'px')
+})
+layoutObserver.observe(guideHeader);layoutObserver.observe(diagramPanel)
 let renderedLimit=0,renderedCount=0,lastRank=-Infinity,rankTimer=0
 function queueRank(){
  if(rankTimer)return
