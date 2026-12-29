@@ -365,11 +365,8 @@ function catalog(limit=20){
   const flag='HKBWS '+b[7]
   return '<article>'+identity(b)+(b[0]!==b[4]?'<p>Also listed as '+b[0]+'</p>':'')+
     '<p class="record muted">'+flag+(b[6]?' · Mai Po':'')+'</p>'+
-    '<button onclick="loadBird('+lookup.get(b)+')">Try settings</button> <a target=_blank href="'+b[5]+'">eBird ↗</a></article>'
+    '<a target=_blank href="'+b[5]+'">eBird ↗</a></article>'
  }).join('')+more(limit,a.length,'catalog')
-}
-function loadBird(i){
- if(idview.hidden)page(0);let p=profiles[i];colors=p.c.map(x=>x.slice());chosen=p.t.slice();controls();setSize(Math.round((p.lo+p.hi)/2));results.scrollTop=0;stepTo(2)
 }
 const related={
  2:[[0,2],[0,4],[0,5],[6,7]],
@@ -437,6 +434,10 @@ const colourScores=zones.map((_,i)=>Object.fromEntries(Object.keys(palette).map(
 })))
 const ranking=profiles.map((p,i)=>({i,p}))
 let colourInputs,colourKey,rankKey,revision=0
+const byName=new Intl.Collator('en-GB',{sensitivity:'base'})
+function compareRank(a,b){
+ return b.score-a.score||b.match-a.match||a.distance-b.distance
+}
 function scoreBirds(){
  const values=chosen.map((v,i)=>v==null?null:bucket(i,v))
  const key=JSON.stringify(colors)
@@ -458,6 +459,7 @@ function scoreBirds(){
  for(const r of ranking){
   let score=0,match=0,close=0,different=0
   const d=Math.max(0,r.p.lo-lengthCm,lengthCm-r.p.hi)
+  r.distance=lengthCm==null?0:d
   r.level=lengthCm==null?'unseen':!d?'match':d<=.2*lengthCm?'close':'different'
   if(r.level==='match'){score=6;match++}
   else if(r.level==='close'){score=3;close++}
@@ -470,7 +472,7 @@ function scoreBirds(){
   }
   r.score=score;r.match=match;r.close=close;r.different=different
  }
- ranking.sort((a,b)=>b.score-a.score||b.match-a.match||a.i-b.i)
+ ranking.sort((a,b)=>compareRank(a,b)||byName.compare(a.p.bird[4],b.p.bird[4]))
  return true
 }
 const frequency=colourScores.map(table=>Object.fromEntries(Object.entries(table).map(([c,s])=>[c,s.reduce((n,v)=>n+(v===2),0)])))
@@ -491,7 +493,7 @@ function getCard(r){
   const bars=p.c.map((cs,j)=>'<span title="'+zones[j]+' · '+cs.join('/')+'" style="background:'+palette[cs[0]]+'"></span>').join('')
   const summary='<button class=tally title="All settings" aria-expanded=false aria-controls="settings-'+i+'"><span class=match></span><span class=close></span><span class=different></span></button>'
   el.innerHTML='<div class=row><small>'+rangeText(p)+' · '+nearest((p.lo+p.hi)/2)[0]+'</small><div class=bar>'+bars+'</div></div>'+identity(p.bird,summary)+
-   '<div class=tableSlot id="settings-'+i+'" hidden></div><button class=primary onclick="loadBird('+i+')">Try settings</button>'
+   '<div class=tableSlot id="settings-'+i+'" hidden></div>'
   card={p,el,summary:el.querySelector('.tally'),table:el.querySelector('.tableSlot'),counts:el.querySelectorAll('.tally span'),length:el.querySelector('small')}
   card.summary.addEventListener('click',()=>{
    card.table.hidden=!card.table.hidden
@@ -510,7 +512,7 @@ function getCard(r){
  updateTable(card)
  return card.el
 }
-let renderedLimit=0,lastRank=-Infinity,rankTimer=0
+let renderedLimit=0,renderedCount=0,lastRank=-Infinity,rankTimer=0
 function queueRank(){
  if(rankTimer)return
  const delay=100-(performance.now()-lastRank)
@@ -533,16 +535,20 @@ function rank(limit=20){
  }
  const changed=scoreBirds()
  if(!changed&&limit===renderedLimit)return
- if(!renderedLimit){
-  heading.textContent='Closest matches'
-  heading.nextElementSibling.hidden=false
- }
- const top=ranking[0]
- const tied=ranking.findIndex(r=>r.score!==top.score||r.match!==top.match)
- const extra=(tied===-1?ranking.length:tied)-1
- const preview=active&&top.score>0?top.p.bird[4]+(extra?' · +'+extra+' tied':'')+'  ›':''
+ const matches=ranking.filter(r=>r.score>0)
+ const count=matches.length
+ const title=count?'Closest matches':'No matching birds'
+ if(heading.textContent!==title)heading.textContent=title
+ const label=count+' of '+ranking.length+' profiles'
+ const counter=heading.nextElementSibling
+ if(counter.textContent!==label)counter.textContent=label
+ counter.hidden=false
+ const top=matches[0]
+ let tied=1
+ while(tied<count&&compareRank(matches[tied],top)===0)tied++
+ const preview=top?top.p.bird[4]+(tied>1?' · +'+(tied-1)+' tied':'')+'  ›':''
  if(liveBird.textContent!==preview){liveBird.textContent=preview;liveBird.hidden=!preview}
- const visible=ranking.slice(0,limit).map(getCard)
+ const visible=matches.slice(0,limit).map(getCard)
  const keep=new Set(visible)
  for(const el of [...results.children]){
   if(!keep.has(el)&&!el.classList.contains('more'))el.remove()
@@ -552,9 +558,10 @@ function rank(limit=20){
   if(el===cursor)cursor=cursor.nextElementSibling
   else results.insertBefore(el,cursor)
  }
- if(limit!==renderedLimit){
+ if(limit!==renderedLimit||count!==renderedCount){
+  renderedCount=count
   results.querySelector('.more')?.remove()
-  results.insertAdjacentHTML('beforeend',more(limit,ranking.length,'rank'))
+  results.insertAdjacentHTML('beforeend',more(limit,count,'rank'))
   renderedLimit=limit
  }
  while(cardCache.size>Math.max(64,limit))cardCache.delete(cardCache.keys().next().value)
