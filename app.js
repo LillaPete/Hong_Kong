@@ -450,6 +450,8 @@ function refreshGuide(button){
 }
 const art=["<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\" height=\"48px\" width=\"48px\" fill=\"currentColor\"><path d=\"M16.05,33.25Q16.5,32.8 16.5,32.2t-0.45-1.05T15,30.7t-1.05,0.45T13.5,32.2t0.45,1.05T15,33.7t1.05-0.45Zm0-8.2Q16.5,24.6 16.5,24t-0.45-1.05T15,22.5t-1.05,0.45T13.5,24t0.45,1.05T15,25.5t1.05-0.45Zm0-8.2Q16.5,16.4 16.5,15.8t-0.45-1.05T15,14.3t-1.05,0.45T13.5,15.8t0.45,1.05T15,17.3t1.05-0.45ZM21.6,33.7H33.8v-3H21.6v3Zm0-8.2H33.8v-3H21.6v3Zm0-8.2H33.8v-3H21.6v3ZM9,42q-1.2,0-2.1-0.9T6,39V9Q6,7.8 6.9,6.9T9,6H39q1.2,0 2.1,0.9T42,9V39q0,1.2-0.9,2.1T39,42H9Zm0-3H39V9H9V39ZM9,9V39V9Z\"/></svg>", "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\" height=\"48px\" width=\"48px\" fill=\"currentColor\"><path d=\"M24,24ZM9,42q-1.2,0-2.1-0.9T6,39V9Q6,7.8 6.9,6.9T9,6H27.25q0,0.64 0,1.39t0,1.61H9V39H39V20.75q0.86,0 1.61,0t1.39,0V39q0,1.2-0.9,2.1T39,42H9Zm3-8.1H36l-7.2-9.6l-6.35,8.35l-4.7-6.2L12,33.9ZM34.65,17.75V13.4h-4.4v-3h4.4V6h3v4.4H42v3H37.65v4.35h-3Z\"/></svg>", "<svg aria-hidden=\"true\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 48 48\" height=\"48px\" width=\"48px\" fill=\"currentColor\"><path d=\"M11.6,43.95q2.85,0 4.95-1.55t3.1-4.1t1.97-3.97t3.68-3.58q3.3-2.65 4.75-5.65t1.45-7.3q0-6-3.8-9.83T17.9,4.15q-5.9,0-9.78,3.67T4,17.2H7q0.25-4.4 3.28-7.22T17.9,7.15q4.5,0 7.55,3.08T28.5,17.8q0,3.6-1.4,6.23T22.45,29.1q-1.95,1.45-3.13,3.15t-2.23,4.2q-0.85,2.1-2.23,3.3t-3.27,1.2q-1.75,0-3.03-1.2T7.05,36.8h-3q0.25,3 2.4,5.08t5.15,2.08ZM21.2,21.1q1.35-1.35 1.35-3.3T21.2,14.45t-3.3-1.4t-3.35,1.4t-1.4,3.35t1.4,3.3t3.35,1.35t3.3-1.35Zm16.15,7.55L35,26.35q1-1.95 1.5-4.13T37,17.7t-0.5-4.53T35.05,9.05l2.3-2.3q1.3,2.45 1.98,5.17T40,17.65T39.33,23.4t-1.98,5.25Zm5.85,5.7L40.95,32.2q1.9-3.15 2.98-6.8T45,17.8q0-4-1.07-7.67T40.9,3.3l2.25-2.2q2.35,3.6 3.6,7.83T48,17.8q0,4.6-1.25,8.78T43.2,34.35Z\"/></svg>"]
 function photo(i){
+ photoBox.querySelector('.forms')?.remove()
+ largePhoto.onerror=null
  const p=profiles[i]
  largePhoto.src=photoURL(p);largePhoto.alt=photoName.textContent=p.bird[4]
  credit.textContent=p.credit
@@ -492,10 +494,69 @@ function callControl(id){
  const label=available?'Play bird call':'Bird call unavailable'
  return '<button title="'+label+'" aria-label="'+label+'" '+(available?'onclick="playCall('+id+')"':'disabled')+'>'+art[2]+'</button>'
 }
-function identity(b,summary=''){
+const plumageData={"Mallard": [["Adult male", "G GK G C S SB SB S KW Y O", "Mallard_Male.jpg", "0/0b", "Jason Thompson", "by/2.0"], ["Adult female", "B BF F BF BF BF BU B B OK O", "Mallard_(female).jpg", "0/0d", "Oknarf2004", "by-sa/4.0"]], "Mandarin Duck": [["Adult male", "G OW C V W BO O B B R O", "Mandarin_duck_male.jpg", "4/4d", "Isana Chiba", "by-sa/4.0"], ["Adult female", "S SW W BF W B B B B S O", "Mandarin_Duck_(Aix_galericulata)_female.jpg", "0/09", "Charles J. Sharp", "by-sa/4.0"]], "Northern Shoveler": [["Adult male", "G G G W C K US K KW K O", "Northern_Shoveler_Male.jpg", "d/d2", "AshishTripurwar", "by-sa/4.0"], ["Adult female", "B BF F BF BF B BU B B OB O", "Northern_shoveler_female.jpg", "c/c7", "Nosferattus", "CC0"]], "Northern Pintail": [["Adult male", "B B B W W S S S K SK S", "Northern_pintail_male.jpg", "5/56", "Mehmet Karatay", "by-sa/3.0"], ["Adult female", "B BF F BF F B B B B S S", "Northern_Pintail_(Female).jpg", "9/91", "Kaushik mailbox", "by-sa/4.0"]], "Eurasian Wigeon": [["Adult male", "F C C P W S SW S K U S", "Eurasian_Wigeon_-_male.jpg", "1/15", "Andreas Trepte", "by-sa/2.5"], ["Adult female", "B B B B W B B B B US S", "Eurasian_wigeon_(female)_in_Sakai,_Osaka,_February_2016.jpg", "a/a5", "Laitche", "by-sa/4.0"]], "Eurasian Teal": [["Adult male", "C CG C FB W S SG KF K K S", "Eurasian_Teal_male_RWD.jpg", "c/c7", "DickDaniels", "by-sa/3.0"], ["Adult female", "B BF F BF F B BG B B SK S", "Eurasian_common_teal_(female)_(32109192127).jpg", "4/49", "Marie Hale", "by/2.0"]], "Tufted Duck": [["Adult male", "K K K K W K K K K US S", "Tufted_Duck_male.jpg", "3/3d", "Nottsexminer", "by-sa/2.0"], ["Adult female", "B BW B B F B B B B S S", "Tufted_duck_(Aythya_fuligula)_female.JPG", "1/16", "Charles J. Sharp", "by-sa/4.0"]], "Common Pochard": [["Adult male", "C C C K S S S K K SK S", "Common_pochard_(male).jpg", "9/91", "EsterAce", "by-sa/4.0"], ["Adult female", "B BF F B S BS BS B B S S", "Common_Pochard_2025_11_11_01.jpg", "d/d3", "Alexis Lours", "by/4.0"]], "House Sparrow": [["Adult male", "S CW K S S BC BW S B K B", "Male_House_Sparrow.jpg", "7/7c", "Thomas Quine", "by/2.0"], ["Adult female", "B F F F S B B B B F B", "House_Sparrow_Female.jpg", "5/5b", "PJeganathan", "by-sa/3.0"]], "Blackbird": [["Adult male", "K K K K K K K K K YO B", "Common_Blackbird_(turdus_merula).jpg", "2/2d", "Charles J. Sharp", "by-sa/3.0"], ["Adult female", "B B BF B B B B B B BO B", "Female_common_blackbird.jpg", "3/32", "Ashtonpfaffen", "by-sa/3.0"], ["Juvenile", "BF B F BF F B B B B B B", "Tmerulajuvenile.jpg", "4/40", "Petra & Wilfried", "by/2.0"]], "Daurian Redstart": [["Adult male", "S K K O O K KW O OK K K", "Daurian_Redstart.jpg", "7/71", "Rejaul karim.rk", "by-sa/4.0"], ["Adult female", "B B F F F B BW O O K K", "Daurian_redstart_(female)_in_Sakai,_Osaka,_February_2016.jpg", "2/2b", "Laitche", "by-sa/4.0"]], "Oriental Magpie-Robin": [["Adult male", "K K K K W K KW K KW K K", "Oriental_Magpie_Robin_Male.jpg", "8/8d", "Light Dark123", "CC0"], ["Adult female", "S S S S W S KW S KW K K", "Oriental_Magpie_Robin_-_Female.jpg", "c/c5", "Saptak Bhowmik", "by/4.0"]], "Goldeneye": [["Adult male", "G KW K W W K KW K K K O", "Common_Goldeneye_(male)_(6881756076).jpg", "0/0f", "Pacific Southwest Region USFWS", "by/2.0"], ["Adult female", "B B B SW W S S S S KY O", "Common_Goldeneye_female_(4437577858).jpg", "0/03", "Kurt Bauschardt", "by-sa/2.0"]], "Pheasant": [["Adult male", "G RG G C B C B B B F S", "Adult_Male_Common_Pheasant.jpg", "4/4e", "BLloydT", "by-sa/4.0"], ["Adult female", "B BF F BF BF B B B B F S", "Common_pheasant_(Phasianus_colchicus)_female.jpg", "9/93", "Charles J. Sharp", "by-sa/4.0"]], "Bullfinch": [["Adult male", "K R K R R S KW W K K B", "Eurasian_Bullfinch_(male).jpg", "6/62", "Darren Bellerby", "by/2.0"], ["Adult female", "K B K B B SB KW W K K B", "Dom-fafe,_fêmea,_Eurasian_Bullfinch,_female_(51704457311).jpg", "2/22", "Luiz Lapa", "by/2.0"]], "Chaffinch": [["Adult male", "S P P P F C KW G K US B", "Common_chaffinch_(Fringilla_coelebs)_2022.jpg", "4/41", "TRinaud", "by/4.0"], ["Adult female", "B F F F F B BW G B F B", "Female_Common_chaffinch.jpg", "5/5c", "Evas-naturfotografie", "by-sa/4.0"]], "Robin": [["Adult", "B O O O W B B B B K B", "European_Robin_aka_Erithacus_rubecula.jpg", "7/70", "Tim Sträter", "by/2.0"], ["Juvenile", "BF BF F BF F BF B B B B B", "European_Robin_(Erithacus_rubecula)_RWD.jpg", "9/90", "DickDaniels", "by-sa/3.0"]], "Common Starling": [["Breeding", "K G V KG K K B K K Y P", "Common_starling_(Sturnus_vulgaris)_breeding_male_Marken_(cropped).jpg", "4/45", "Charles J. Sharp", "by-sa/4.0"], ["Juvenile", "B B F B B B B B B K B", "European_Starling_young.jpg", "8/84", "Wildreturn", "by/2.0"], ["Non-breeding", "KW KW KW KW KW KW BF K K K P", "European_Starling.jpg", "c/cd", "Ltshears (assumed)", "PD"]], "Black-headed Gull": [["Breeding", "B B B W W S SW W W R R", "Black-headed_gull_breeding_plumage.jpg", "b/b2", "Alexis Lours", "by/4.0"], ["Non-breeding", "W WK W W W S SW W W R R", "Black-headed_Gull_winter_plumage.jpg", "4/4a", "Alexis Lours", "by/4.0"], ["Juvenile", "BF FW W F W BS BS W WK OK P", "Black-headed_gull_(Chroicocephalus_ridibundus)_juvenile.jpg", "b/bd", "Charles J. Sharp", "by-sa/3.0"]]}
+const plumages=profiles.map((p,i)=>(plumageData[p.bird[4]]||[]).map(([form,code,file,path,author,license],j)=>{
+ const encoded=encodeURIComponent(file)
+ const original='https://upload.wikimedia.org/wikipedia/commons/'
+ return {...p,form,j,author,license,source:'https://commons.wikimedia.org/wiki/File:'+encoded,
+ image:original+'thumb/'+path+'/'+encoded+'/500px-'+encoded,original:original+path+'/'+encoded,
+ c:code.split(' ').map(x=>Array.from(x,k=>Object.keys(palette)[key.indexOf(k)]))}
+}))
+function showForm(i,j){
+ const forms=plumages[i], p=forms[j]
+ photoName.textContent=p.bird[4]+' · '+p.form
+ largePhoto.alt=photoName.textContent
+ largePhoto.onerror=()=>retryPhoto(largePhoto,i,j)
+ largePhoto.src=p.image
+ credit.textContent=p.author+' · Wikimedia Commons · '
+ if(p.license.includes('/')){
+  const link=document.createElement('a')
+  link.href='https://creativecommons.org/licenses/'+p.license+'/'
+  link.textContent='CC '+p.license.replace('/',' ').toUpperCase()
+  link.target='_blank';link.rel='noopener';credit.append(link)
+ }else credit.append(p.license==='PD'?'Public domain':'CC0')
+ sourceLink.href=p.source
+ photoBox.querySelector('.forms')?.remove()
+ largePhoto.after(formButtons(i,p))
+ if(!photoBox.open)photoBox.showModal()
+}
+function retryPhoto(img,i,j){
+ const p=plumages[i][j]
+ if(img.src!==p.original){img.src=p.original;return}
+ img.onerror=null;img.alt='Photo unavailable · '+p.form
+}
+function formButtons(i,p){
+ const box=document.createElement('div')
+ box.className='forms';box.style='display:flex;gap:6px;flex-wrap:wrap;margin:8px 0'
+ for(const v of [p,...plumages[i].filter(v=>v!==p)]){
+  const b=document.createElement('button')
+  b.textContent=v.form;b.style='padding:6px 10px;font-size:13px;min-height:36px;'+(v===p?'border:2px solid #55a988':'')
+  b.setAttribute('onclick','showForm('+i+','+v.j+')');box.append(b)
+ }
+ return box
+}
+function plumageCard(i,p,html){
+ if(!p?.form)return html
+ const box=document.createElement('div');box.innerHTML=html
+ const button=box.querySelector('.viewPhoto')||box.querySelector('.thumb')
+ button.removeAttribute('data-photo')
+ button.title=p.form;button.setAttribute('aria-label',p.bird[4]+' · '+p.form)
+ button.setAttribute('onclick','showForm('+i+','+p.j+')')
+ const img=new Image();img.alt=p.form;img.loading='lazy';img.decoding='async'
+ img.setAttribute('onerror','retryPhoto(this,'+i+','+p.j+')');img.src=p.image
+ button.replaceChildren(img)
+ const controls=formButtons(i,p)
+ if(p.tie||!html.includes('class=tally')){
+  const hint=document.createElement('small');hint.textContent=html.includes('class=tally')?'Several plumages match equally':'Compare plumage'
+  hint.style.width='100%';controls.prepend(hint)
+ }
+ box.querySelector('.birdHead').after(controls)
+ return box.innerHTML
+}
+function identity(b,summary='',selected){
  const i=lookup.get(b),p=profiles[i]
- return '<div class=birdHead><button class=thumb onclick="photo('+i+')" aria-label="Enlarge photo of '+b[4]+'"><img loading=lazy decoding=async src="'+photoURL(p)+'" referrerpolicy="no-referrer" alt="'+b[4]+'"></button><div class=birdName><h3>'+b[4]+'</h3><i>'+b[1]+'</i>'+sound(b)+summary+'</div>'+
- '<div class=actions><button title="Notes" aria-label="Notes" aria-expanded=false onclick="fieldToggle(this)">'+art[0]+'</button><a target=_blank rel=noopener title="Images" aria-label="Images" href="'+p.url+'">'+art[1]+'</a>'+callControl(p.id)+'</div></div><div class=muted role=status></div><div class=notes hidden><p>'+p.tip+'</p><p class=muted>'+p.check+'</p></div>'
+ return plumageCard(i,selected||plumages[i][0],'<div class=birdHead><button class=thumb onclick="photo('+i+')" aria-label="Enlarge photo of '+b[4]+'"><img loading=lazy decoding=async src="'+photoURL(p)+'" referrerpolicy="no-referrer" alt="'+b[4]+'"></button><div class=birdName><h3>'+b[4]+'</h3><i>'+b[1]+'</i>'+sound(b)+summary+'</div>'+
+ '<div class=actions><button title="Notes" aria-label="Notes" aria-expanded=false onclick="fieldToggle(this)">'+art[0]+'</button><a target=_blank rel=noopener title="Images" aria-label="Images" href="'+p.url+'">'+art[1]+'</a>'+callControl(p.id)+'</div></div><div class=muted role=status></div><div class=notes hidden><p>'+p.tip+'</p><p class=muted>'+p.check+'</p></div>')
 }
 function catalog(limit=20){
  const clean=x=>x.toLowerCase().replace(/[0-9\s’'-]/g,'')
@@ -574,8 +635,9 @@ const bucket=(i,v)=>labels[i]?Math.round(4*v/(entries[i][1].length-1)):v
 // Five slider positions map to three recorded ratios. Keep the UI positions independent.
 const billIndex=entries.findIndex(([name])=>name==='Bill vs head')
 const billBands=[0,0,1,2,2]
+const candidates=profiles.flatMap((p,i)=>plumages[i].length?plumages[i]:[p])
 const traitScores=entries.map(([,opts],i)=>(labels[i]||opts).map((_,x)=>
- Int8Array.from(profiles,p=>{
+ Int8Array.from(candidates,p=>{
   if(p.t[i]==null)return -1
   if(i===billIndex)return 2-Math.abs(billBands[x]-p.t[i])
   const y=bucket(i,p.t[i])
@@ -583,10 +645,11 @@ const traitScores=entries.map(([,opts],i)=>(labels[i]||opts).map((_,x)=>
   return (labels[i]?Math.abs(x-y)===1:related[i]?.some(pair=>pair.includes(x)&&pair.includes(y)))?1:0
  })))
 const colourScores=zones.map((_,i)=>Object.fromEntries(Object.keys(palette).map(c=>{
- return [c,Float64Array.from(profiles,p=>patchFit([c],p.c[i]))]
+ return [c,Float64Array.from(candidates,p=>patchFit([c],p.c[i]))]
 })))
-const profileIndex=new Map(profiles.map((p,i)=>[p,i]))
-const ranking=profiles.map((p,i)=>({i,p}))
+const profileIndex=new Map(candidates.map((p,i)=>[p,i]))
+const variants=candidates.map((p,i)=>({i,p}))
+let ranking=[]
 let colourInputs,colourKey,rankKey,revision=0
 const byName=new Intl.Collator('en-GB',{sensitivity:'base'})
 function compareRank(a,b){
@@ -614,7 +677,7 @@ function scoreBirds(){
   clues.push([best,weights[i]])
  })
  colourInputs.forEach((table,i)=>{if(table)clues.push([table,colourWeights[i]])})
- for(const r of ranking){
+ for(const r of variants){
   let score=0,match=0,close=0,different=0
   const fit=lengthFit(r.p)
   r.distance=fit.distance
@@ -630,10 +693,18 @@ function scoreBirds(){
   }
   r.score=2*combinedScore(fit,score/2,r.p);r.match=match;r.close=close;r.different=different
  }
+ const bestForms=new Map()
+ for(const r of variants){
+  const prev=bestForms.get(r.p.bird)
+  if(!prev||compareRank(r,prev)<0){
+   r.p.tie=false;bestForms.set(r.p.bird,r)
+  }else if(compareRank(r,prev)===0)prev.p.tie=true
+ }
+ ranking=[...bestForms.values()]
  ranking.sort((a,b)=>compareRank(a,b)||byName.compare(a.p.bird[4],b.p.bird[4]))
  return true
 }
-const frequency=colourScores.map(table=>Object.fromEntries(Object.entries(table).map(([c,s])=>[c,s.reduce((n,v)=>n+(v===2),0)])))
+const frequency=colourScores.map(table=>Object.fromEntries(Object.entries(table).map(([c,s])=>[c,new Set(candidates.filter((_,j)=>s[j]===2).map(p=>p.bird)).size])))
 // Reuse recent cards and their image elements. Native lazy loading and HTTP caching still apply.
 const cardCache=new Map()
 function updateTable(card){
@@ -645,6 +716,7 @@ function updateTable(card){
 function getCard(r){
  const {p,i}=r
  let card=cardCache.get(i)
+ if(card&&card.tie!==p.tie){cardCache.delete(i);card=null}
  if(card)cardCache.delete(i)
  else{
   const el=document.createElement('article')
@@ -654,9 +726,9 @@ function getCard(r){
    return '<span role="img" aria-label="'+label+'" title="'+label+'">'+bands+'</span>'
   }).join('')
   const summary='<button class=tally title="All settings" aria-expanded=false aria-controls="settings-'+i+'"><span class=match></span><span class=close></span><span class=different></span></button>'
-  el.innerHTML='<div class=row><small>'+rangeText(p)+'</small><div class=bar>'+bars+'</div></div>'+identity(p.bird,summary)+
+  el.innerHTML='<div class=row><small>'+rangeText(p)+'</small><div class=bar>'+bars+'</div></div>'+identity(p.bird,summary,p)+
    '<div class=tableSlot id="settings-'+i+'" hidden></div>'
-  card={p,el,summary:el.querySelector('.tally'),table:el.querySelector('.tableSlot'),counts:el.querySelectorAll('.tally span'),length:el.querySelector('small')}
+  card={p,el,tie:p.tie,summary:el.querySelector('.tally'),table:el.querySelector('.tableSlot'),counts:el.querySelectorAll('.tally span'),length:el.querySelector('small')}
   card.summary.addEventListener('click',()=>{
    card.table.hidden=!card.table.hidden
    card.summary.setAttribute('aria-expanded',String(!card.table.hidden))
@@ -701,7 +773,7 @@ function rank(limit=20){
  const count=matches.length
  const title=count?'Closest matches':'No matching birds'
  if(heading.textContent!==title)heading.textContent=title
- const label=count+' of '+ranking.length+' profiles'
+ const label=count+' of '+ranking.length+' species'
  const counter=heading.nextElementSibling
  if(counter.textContent!==label)counter.textContent=label
  counter.hidden=false
