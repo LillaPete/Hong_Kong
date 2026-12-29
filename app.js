@@ -792,21 +792,25 @@ function updateTable(card){
  if(card.lastHTML!==html){card.table.innerHTML=html;card.lastHTML=html}
  card.version=revision
 }
-function getCard(r){
+function getCard(r,preview=false){
  const {p,i}=r
- let card=cardCache.get(i)
+ let card=preview?null:cardCache.get(i)
  if(card&&card.tie!==p.tie){cardCache.delete(i);card=null}
  if(card)cardCache.delete(i)
  else{
   const el=document.createElement('article')
+  el.className='matchCard'
+  const settingsId=(preview?'preview-settings-':'settings-')+i
   const bars=p.c.map((cs,j)=>{
    const label=zones[j]+' · '+(cs.join(' / ')||'Unknown')
    const bands=cs.map(c=>'<i style="background:'+palette[c]+'"></i>').join('')
    return '<span role="img" aria-label="'+label+'" title="'+label+'">'+bands+'</span>'
   }).join('')
-  const summary='<button class=tally title="All settings" aria-expanded=false aria-controls="settings-'+i+'"><span class=match></span><span class=close></span><span class=different></span></button>'
-  el.innerHTML='<div class=row><small>'+rangeText(p)+'</small><div class=bar>'+bars+'</div></div>'+identity(p.bird,summary,p)+
-   '<div class=tableSlot id="settings-'+i+'" hidden></div>'
+  const summary='<button class=tally title="All settings" aria-expanded=false aria-controls="'+settingsId+'"><span class=match></span><span class=close></span><span class=different></span></button>'
+  el.innerHTML='<div class="row matchMeta"><small>'+rangeText(p)+'</small><div class=bar>'+bars+'</div></div>'+identity(p.bird,summary,p)+
+   '<div class=tableSlot id="'+settingsId+'" hidden></div>'
+  // Put the comparison summary immediately before its expandable panel.
+  el.insertBefore(el.querySelector('.tally'),el.querySelector('.tableSlot'))
   card={p,el,tie:p.tie,summary:el.querySelector('.tally'),table:el.querySelector('.tableSlot'),counts:el.querySelectorAll('.tally span'),length:el.querySelector('small')}
   card.summary.addEventListener('click',()=>{
    card.table.hidden=!card.table.hidden
@@ -814,7 +818,7 @@ function getCard(r){
    updateTable(card)
   })
  }
- cardCache.set(i,card)
+ if(!preview)cardCache.set(i,card)
  if(card.length.className!==r.level)card.length.className=r.level
  for(const [j,name] of ['match','close','different'].entries()){
   if(card[name]!==r[name]){
@@ -825,6 +829,14 @@ function getCard(r){
  updateTable(card)
  return card.el
 }
+function previewMatch(i){
+ const r=ranking.find(row=>row.i===i)
+ if(!r)return
+ previewCard.replaceChildren(getCard(r,true))
+ if(!matchPreview.open)matchPreview.showModal()
+ matchPreview.scrollTop=0
+}
+matchPreview.addEventListener('close',()=>previewCard.replaceChildren())
 const suggestionMedia=compactLayout
 const suggestionPanels=[liveBird,document.getElementById('pickerBirds')]
 let latestSuggestions=[]
@@ -853,14 +865,14 @@ function renderSuggestions(matches){
     const button=document.createElement('button')
     button.type='button';button.className='suggestCard';button.dataset.variant=i
     const name=p.bird[4],form=p.form?' · '+p.form:''
-    button.title=name+form;button.setAttribute('aria-label','View photo of '+name+form)
+    button.title=name+form;button.setAttribute('aria-label','View match for '+name+form)
     const img=new Image()
     img.alt='';img.loading='lazy';img.decoding='async';img.referrerPolicy='no-referrer'
     img.src=photoURL(p)
     img.onerror=()=>{if(p.form&&img.src!==p.original)img.src=p.original;else img.onerror=null}
     const label=document.createElement('span');label.textContent=name
     button.append(img,label)
-    button.onclick=()=>{const index=lookup.get(p.bird);if(p.form)showForm(index,p.j);else photo(index)}
+    button.onclick=()=>previewMatch(i)
     return button
    })
    track.replaceChildren(...cards)
@@ -928,7 +940,7 @@ function rank(limit=20){
  if(counter.textContent!==label)counter.textContent=label
  counter.hidden=false
  renderSuggestions(matches)
- const visible=matches.slice(0,limit).map(getCard)
+ const visible=matches.slice(0,limit).map(r=>getCard(r))
  const keep=new Set(visible)
  for(const el of [...results.children]){
   if(!keep.has(el)&&!el.classList.contains('more'))el.remove()
@@ -952,7 +964,7 @@ const guideObserver=new ResizeObserver(linkSwatches)
 guideObserver.observe(bird);guideObserver.observe(document.getElementById('leaders'))
 
 // A backdrop click targets the dialog itself. Ignore padding and drags from inside.
-for(const dialog of [photoBox,callBox,picker,clueDialog]){
+for(const dialog of [photoBox,callBox,picker,clueDialog,matchPreview]){
  let startedOutside=false
  function outside(e){
   const box=dialog.getBoundingClientRect()
