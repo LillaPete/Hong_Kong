@@ -84,8 +84,12 @@ function lengthFit(p){
  // Reduce the contribution of other traits when size is implausible.
  return {distance,level:'different',credit:0,factor:Math.max(0,2-4*distance)}
 }
-function combinedScore(fit,otherPoints){
- return sizeWeight*fit.credit+otherPoints*fit.factor
+function combinedScore(fit,otherPoints,p){
+ // Only penalise opposite bill lengths when every selected alternative conflicts.
+ const bills=choices[billIndex]
+ const conflict=bills.length>0&&p.t[billIndex]!=null&&bills.every(v=>
+  Math.abs(billBands[bucket(billIndex,v)]-p.t[billIndex])===2)
+ return (sizeWeight*fit.credit+otherPoints*fit.factor)*(conflict ? 0.5 : 1)
 }
 const pairedTraits={1:'Bill',4:'Tail'}
 function pairSummary(i){
@@ -495,7 +499,7 @@ function compare(p){
  entries.forEach(([n,opts],i)=>{
   const y=p.t[i],observed=observedTrait(i)||null
   if(y==null)return add(n,'Unrecorded',observed,'unseen',0)
-  const expected=labels[i]?description(i,y):opts[y]
+  const expected=labels[i]&&i!==billIndex?description(i,y):opts[y]
   const best=Math.max(-1,...choices[i].map(v=>traitScores[i][bucket(i,v)][profileIndex.get(p)]))
   add(n,expected,observed,['different','close','match'][best]||'unseen',weights[i])
  })
@@ -512,7 +516,7 @@ function compare(p){
   counts[r.level]++
   if(r!==rows[0])score+=r.weight*(r.level==='match'?1:r.level==='close'?.5:0)
  }
- return {rows,counts,score:combinedScore(fit,score)}
+ return {rows,counts,score:combinedScore(fit,score,p)}
 }
 function settingsTable(rows){
  const order={match:0,close:1,different:2,unseen:3}
@@ -525,14 +529,18 @@ function more(limit,n,fn){
 }
 // A score of 2 is exact, 1 close, 0 different and -1 unrecorded.
 const traitWeights={
- Build:1,'Bill vs head':6,'Bill shape':7,Neck:1,'Tail length':1,'Tail tip':6,
+ Build:1,'Bill vs head':12,'Bill shape':7,Neck:1,'Tail length':1,'Tail tip':6,
  Legs:2,Feet:1,Wings:6,Place:1,Action:2,Mark:7
 }
 const weights=entries.map(([name])=>traitWeights[name])
 const bucket=(i,v)=>labels[i]?Math.round(4*v/(entries[i][1].length-1)):v
+// Five slider positions map to three recorded ratios. Keep the UI positions independent.
+const billIndex=entries.findIndex(([name])=>name==='Bill vs head')
+const billBands=[0,0,1,2,2]
 const traitScores=entries.map(([,opts],i)=>(labels[i]||opts).map((_,x)=>
  Int8Array.from(profiles,p=>{
   if(p.t[i]==null)return -1
+  if(i===billIndex)return 2-Math.abs(billBands[x]-p.t[i])
   const y=bucket(i,p.t[i])
   if(x===y)return 2
   return (labels[i]?Math.abs(x-y)===1:related[i]?.some(pair=>pair.includes(x)&&pair.includes(y)))?1:0
@@ -587,7 +595,7 @@ function scoreBirds(){
    else if(v===1){close++;score+=c[1]}
    else if(v===0)different++
   }
-  r.score=2*combinedScore(fit,score/2);r.match=match;r.close=close;r.different=different
+  r.score=2*combinedScore(fit,score/2,r.p);r.match=match;r.close=close;r.different=different
  }
  ranking.sort((a,b)=>compareRank(a,b)||byName.compare(a.p.bird[4],b.p.bird[4]))
  return true
