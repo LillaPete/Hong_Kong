@@ -831,8 +831,7 @@ function renderSuggestions(matches){
  latestSuggestions=matches
  for(const panel of suggestionPanels){
   const track=panel.querySelector('.suggestTrack')
-  const vertical=panel===liveBird
-  const shown=suggestionMedia.matches&&(vertical||matches.length>0)
+  const shown=suggestionMedia.matches&&matches.length>0
   panel.hidden=!shown
   if(!shown||!matches.length){
    track.replaceChildren();track.scrollLeft=0;track.scrollTop=0;track.dataset.order=''
@@ -842,8 +841,8 @@ function renderSuggestions(matches){
   const limit=20,rows=matches.slice(0,limit)
   const key=rows.map(r=>r.i).join(',')
   if(track.dataset.order!==key||!track.children.length){
-   const axis=vertical?'scrollTop':'scrollLeft'
-   const edge=vertical?'top':'left',far=vertical?'bottom':'right'
+   const axis='scrollLeft'
+   const edge='left',far='right'
    const previous=track[axis]
    const origin=track.getBoundingClientRect()[edge]
    const anchor=Array.from(track.children).find(el=>el.getBoundingClientRect()[far]>origin)
@@ -868,7 +867,7 @@ function renderSuggestions(matches){
    const retained=cards.find(el=>el.dataset.variant===anchorKey)
    track[axis]=previous>0&&retained?retained.getBoundingClientRect()[edge]-track.getBoundingClientRect()[edge]+track[axis]-offset:0
   }
-  panel.querySelector('.suggestHead strong').textContent=vertical?'Matches · '+rows.length:'Suggested birds · '+rows.length+(matches.length>rows.length?' of '+matches.length:'')
+  panel.querySelector('.suggestHead strong').textContent='Suggested birds · '+rows.length+(matches.length>rows.length?' of '+matches.length:'')
  }
 }
 for(const panel of suggestionPanels){
@@ -882,11 +881,21 @@ suggestionMedia.addEventListener('change',()=>{
  renderSuggestions(latestSuggestions)
 })
 const guideHeader=document.querySelector('header')
+function updateSuggestionVisibility(){
+ const inResults=!idview.hidden&&matchPanel.getBoundingClientRect().top<=guideHeader.getBoundingClientRect().bottom+12
+ idview.classList.toggle('results-in-view',inResults)
+}
+let suggestionFrame=0
+addEventListener('scroll',()=>{
+ if(!suggestionFrame)suggestionFrame=requestAnimationFrame(()=>{suggestionFrame=0;updateSuggestionVisibility()})
+},{passive:true})
 const layoutObserver=new ResizeObserver(()=>{
  idview.style.setProperty('--guide-header',guideHeader.offsetHeight+'px')
  idview.style.setProperty('--diagram-height',diagramPanel.offsetHeight+'px')
+ if(liveBird.offsetHeight)idview.style.setProperty('--suggest-h',liveBird.offsetHeight+'px')
+ updateSuggestionVisibility()
 })
-layoutObserver.observe(guideHeader);layoutObserver.observe(diagramPanel)
+layoutObserver.observe(guideHeader);layoutObserver.observe(diagramPanel);layoutObserver.observe(liveBird)
 let renderedLimit=0,renderedCount=0,lastRank=-Infinity,rankTimer=0
 function queueRank(){
  if(rankTimer)return

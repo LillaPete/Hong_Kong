@@ -1,5 +1,5 @@
 const prefix='hong-kong-guide-'+self.registration.scope
-const cacheName=prefix+'-v6'
+const cacheName=prefix+'-v7'
 const assets=['index.html','phone.css','list.js','field.js','data.js','model.js','calls.js','app.js',
  ...Array.from({length:18},(_,i)=>'hk-'+String(i).padStart(2,'0')+'.bin')]
 self.addEventListener('install',event=>{
