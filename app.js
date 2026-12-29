@@ -69,16 +69,22 @@ function setSize(x,drag=false){
  size.setAttribute('aria-valuetext',sz.textContent)
  if(drag)scheduleDraw(false);else finishDrag()
 }
+// Measure the gap to the nearest endpoint, relative to the observer's estimate.
+const sizeWeight=16,colourWeight=6
 function lengthFit(p){
- let distance=Infinity,level='unseen'
+ if(!sizes.length)return {distance:0,level:'unseen',credit:0,factor:1}
+ let distance=Infinity
  for(const cm of sizes){
-  const d=Math.max(0,p.lo-cm,cm-p.hi)
-  if(!d)return {distance:0,level:'match'}
-  distance=Math.min(distance,d)
-  if(d<=.2*cm)level='close'
-  else if(level==='unseen')level='different'
+  const gap=Math.max(0,p.lo-cm,cm-p.hi)
+  distance=Math.min(distance,gap/cm)
  }
- return {distance:sizes.length?distance:0,level}
+ if(distance<=.10+1e-9)return {distance,level:'match',credit:1,factor:1}
+ if(distance<=.25+1e-9)return {distance,level:'close',credit:Math.max(.25,1-5*(distance-.10)),factor:1}
+ // Reduce the contribution of other traits when size is implausible.
+ return {distance,level:'different',credit:0,factor:Math.max(0,2-4*distance)}
+}
+function combinedScore(fit,otherPoints){
+ return sizeWeight*fit.credit+otherPoints*fit.factor
 }
 const pairedTraits={1:'Bill',4:'Tail'}
 function pairSummary(i){
@@ -483,7 +489,8 @@ function compare(p){
  function add(label,expected,observed,level,weight){
   rows.push({label,expected,observed,level:observed==null?'unseen':level,weight})
  }
- add('Length',rangeText(p),sizes.length?sizes.map(v=>v+' cm').join(' / '):null,lengthFit(p).level,3)
+ const fit=lengthFit(p)
+ add('Length',rangeText(p),sizes.length?sizes.map(v=>v+' cm').join(' / '):null,fit.level,sizeWeight)
  entries.forEach(([n,opts],i)=>{
   const y=p.t[i],observed=observedTrait(i)||null
   if(y==null)return add(n,'Unrecorded',observed,'unseen',0)
@@ -496,15 +503,15 @@ function compare(p){
   if(!b.length)return add(z,"Unrecorded",null,"unseen",0)
   let same=a.some(c=>b.includes(c))
   let near=a.some(c=>b.some(k=>closeColours.some(group=>group.includes(c)&&Math.abs(group.indexOf(k)-group.indexOf(c))===1)))
-  add(z,b.join(' / '),a.length?colors[i].map(c=>palette[c]?c:c+' ('+family(c)+')').join(' / '):null,same?'match':near?'close':'different',2)
+  add(z,b.join(' / '),a.length?colors[i].map(c=>palette[c]?c:c+' ('+family(c)+')').join(' / '):null,same?'match':near?'close':'different',colourWeight)
  })
  const counts={match:0,close:0,different:0,unseen:0}
  let score=0
  for(const r of rows){
   counts[r.level]++
-  score+=r.weight*(r.level==='match'?1:r.level==='close'?.5:0)
+  if(r!==rows[0])score+=r.weight*(r.level==='match'?1:r.level==='close'?.5:0)
  }
- return {rows,counts,score}
+ return {rows,counts,score:combinedScore(fit,score)}
 }
 function settingsTable(rows){
  const order={match:0,close:1,different:2,unseen:3}
@@ -516,7 +523,11 @@ function more(limit,n,fn){
  return limit>=n?'':'<button class=more onclick="'+fn+'('+(limit+20)+')">Show more · '+limit+' of '+n+'</button>'
 }
 // A score of 2 is exact, 1 close, 0 different and -1 unrecorded.
-const weights=[1,2,4,1,1,3,2,1,2,1,2,3]
+const traitWeights={
+ Build:1,'Bill vs head':6,'Bill shape':7,Neck:1,'Tail length':1,'Tail tip':6,
+ Legs:2,Feet:1,Wings:6,Place:1,Action:2,Mark:7
+}
+const weights=entries.map(([name])=>traitWeights[name])
 const bucket=(i,v)=>labels[i]?Math.round(4*v/(entries[i][1].length-1)):v
 const traitScores=entries.map(([,opts],i)=>(labels[i]||opts).map((_,x)=>
  Int8Array.from(profiles,p=>{
@@ -560,14 +571,14 @@ function scoreBirds(){
   const best=list.map(v=>traitScores[i][v]).reduce((a,b)=>a.map((v,k)=>Math.max(v,b[k])))
   clues.push([best,weights[i]])
  })
- colourInputs.forEach(table=>{if(table)clues.push([table,2])})
+ colourInputs.forEach(table=>{if(table)clues.push([table,colourWeight])})
  for(const r of ranking){
   let score=0,match=0,close=0,different=0
   const fit=lengthFit(r.p)
   r.distance=fit.distance
   r.level=fit.level
-  if(r.level==='match'){score=6;match++}
-  else if(r.level==='close'){score=3;close++}
+  if(r.level==='match')match++
+  else if(r.level==='close')close++
   else if(r.level==='different')different++
   for(let j=0;j<clues.length;j++){
    const c=clues[j],v=c[0][r.i]
@@ -575,7 +586,7 @@ function scoreBirds(){
    else if(v===1){close++;score+=c[1]}
    else if(v===0)different++
   }
-  r.score=score;r.match=match;r.close=close;r.different=different
+  r.score=2*combinedScore(fit,score/2);r.match=match;r.close=close;r.different=different
  }
  ranking.sort((a,b)=>compareRank(a,b)||byName.compare(a.p.bird[4],b.p.bird[4]))
  return true
