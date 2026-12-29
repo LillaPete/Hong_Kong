@@ -314,7 +314,7 @@ function photo(i){
  photoBox.showModal()
 }
 function fieldToggle(el){
- const block=el.parentNode.parentNode.querySelector('.notes')
+ const block=el.closest('article').querySelector('.notes')
  block.hidden=!block.hidden
  el.setAttribute('aria-expanded',String(!block.hidden))
 }
@@ -351,8 +351,8 @@ function callControl(id){
 }
 function identity(b,summary=''){
  const i=lookup.get(b),p=profiles[i]
- return '<div class=birdHead><button class=thumb onclick="photo('+i+')" aria-label="Enlarge photo of '+b[4]+'"><img loading=lazy decoding=async src="'+photoURL(p)+'" referrerpolicy="no-referrer" alt="'+b[4]+'"></button><div class=birdName><h3>'+b[4]+'</h3><i>'+b[1]+'</i>'+sound(b)+summary+'</div></div>'+
- '<div class=actions><button title="Notes" aria-label="Notes" aria-expanded=false onclick="fieldToggle(this)">'+art[0]+'</button><a target=_blank rel=noopener title="Images" aria-label="Images" href="'+p.url+'">'+art[1]+'</a>'+callControl(p.id)+'</div><div class=muted role=status></div><div class=notes hidden><p>'+p.tip+'</p><p class=muted>'+p.check+'</p></div>'
+ return '<div class=birdHead><button class=thumb onclick="photo('+i+')" aria-label="Enlarge photo of '+b[4]+'"><img loading=lazy decoding=async src="'+photoURL(p)+'" referrerpolicy="no-referrer" alt="'+b[4]+'"></button><div class=birdName><h3>'+b[4]+'</h3><i>'+b[1]+'</i>'+sound(b)+summary+'</div>'+
+ '<div class=actions><button title="Notes" aria-label="Notes" aria-expanded=false onclick="fieldToggle(this)">'+art[0]+'</button><a target=_blank rel=noopener title="Images" aria-label="Images" href="'+p.url+'">'+art[1]+'</a>'+callControl(p.id)+'</div></div><div class=muted role=status></div><div class=notes hidden><p>'+p.tip+'</p><p class=muted>'+p.check+'</p></div>'
 }
 function catalog(limit=20){
  const clean=x=>x.toLowerCase().replace(/[0-9\s’'-]/g,'')
@@ -520,11 +520,23 @@ function queueRank(){
 function rank(limit=20){
  clearTimeout(rankTimer);rankTimer=0
  lastRank=performance.now()
+ const active=lengthCm!=null||chosen.some(x=>x!=null)||colors.some(c=>c.length)
+ if(!active){
+  results.replaceChildren()
+  liveBird.hidden=true
+  liveBird.textContent=''
+  heading.textContent='No settings selected'
+  heading.nextElementSibling.hidden=true
+  renderedLimit=0
+  rankKey=null
+  return
+ }
  const changed=scoreBirds()
  if(!changed&&limit===renderedLimit)return
- const active=lengthCm!=null||chosen.some(x=>x!=null)||colors.some(c=>c.length)
- const title=active?'Closest matches':'Species cards'
- if(heading.textContent!==title)heading.textContent=title
+ if(!renderedLimit){
+  heading.textContent='Closest matches'
+  heading.nextElementSibling.hidden=false
+ }
  const top=ranking[0]
  const tied=ranking.findIndex(r=>r.score!==top.score||r.match!==top.match)
  const extra=(tied===-1?ranking.length:tied)-1

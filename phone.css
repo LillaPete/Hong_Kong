@@ -67,11 +67,11 @@ nav{margin-left:auto}
 #idview[data-step="4"] :is(.top,.box){display:none}
 #idview[data-step="4"] section{display:block}
 #idview[data-step="4"] #results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:12px;align-items:start;max-height:none;overflow:visible}
-.birdHead{display:grid;grid-template-columns:minmax(0,1fr) 41%;align-items:stretch;gap:10px;margin:9px 0}
+.birdHead{display:grid;grid-template-columns:minmax(0,1fr) 41%;grid-template-rows:1fr auto;align-items:stretch;gap:6px 10px;margin:9px 0}
 .birdName{grid-area:1/1;min-width:0;overflow-wrap:anywhere;container-type:inline-size}
 .birdName h3{margin:0 0 4px;text-wrap:balance}
 .birdName i{display:block;line-height:1.2}
-.birdHead .thumb{grid-area:1/2;position:relative;align-self:center;aspect-ratio:1;overflow:hidden;border:0;padding:0;width:100%;min-height:106px;background:#e6eee6}
+.birdHead .thumb{grid-area:1/2/3/3;position:relative;align-self:end;aspect-ratio:1;overflow:hidden;border:0;padding:0;width:100%;min-height:106px;background:#e6eee6}
 .thumb img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
 article .sound{display:flex;align-items:center;flex-wrap:nowrap;gap:3px;margin:3px 0 0;padding:0;line-height:1}
 .readings{min-width:0}
@@ -279,9 +279,9 @@ article .row>a[target="_blank"]{display:flex;align-items:center;justify-content:
 #library .record{font-size:13px;line-height:1.4;margin:6px 0}
 @media(max-width:530px){header b.logo{font-size:0}header b.logo:after{content:'香港';font-size:17px}}
 
-.actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}
+.actions{grid-area:2/1;display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:6px;margin:0;width:100%;max-width:204px;justify-self:center}
 :is(#results,#library) .actions > :is(a,button),#resetGuide,#birdToggle,#night{display:grid;place-items:center;box-sizing:border-box;padding:0;min-width:44px;width:44px;height:44px;min-height:44px;border:1px solid var(--rule,#97a89c);border-radius:10px;flex:none}
-:is(#results,#library) .actions > :is(a,button){width:100%;background:transparent;color:inherit;text-decoration:none}
+:is(#results,#library) .actions > :is(a,button){width:100%;height:auto;aspect-ratio:1;padding:0;background:transparent;color:inherit;text-decoration:none}
 .dark :is(#results,#library) .actions > :is(a,button){background:#161f1b;color:#b4c4ba;border-color:#31433a}
 .actions svg,#resetGuide svg{width:25px;height:25px}
 :is(#results,#library) .actions > :is(button[aria-expanded=true],button:enabled:active,a:active){background:#53887540}
