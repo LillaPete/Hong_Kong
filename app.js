@@ -408,37 +408,29 @@ function sound(b){
  const id=birds.indexOf(b)
  return '<div class=sound><div class=readings><div class=chinese lang=zh-Hant-HK>'+chars.join('')+'</div><div class=jyutping lang=yue-Latn>'+syllables.join(' ')+'</div></div><div class=nameTools><button class=copyName title="Copy Chinese name" aria-label="Copy Chinese name" onclick="copyName('+id+',this)">'+copyArt+'</button><button class=pronounce title="Play Cantonese name" aria-label="Play Cantonese name" onclick="say('+id+',this)">'+namePlay+'</button></div></div>'
 }
-let nameContext, nameSource, nameRequest=0
-function stopName(){
- nameRequest++
- nameSource?.stop()
- nameSource=null
-}
-async function say(i,el){
+const cantoneseVoice=v=>/^(yue(?:[-_]|$)|zh[-_]HK(?:[-_]|$)|zh[-_]Hant[-_]HK(?:[-_]|$))/i.test(v.lang||'')||/sin[- ]?ji|cantonese|粵語|廣東話/i.test(v.name||'')
+let availableVoices=[],nameUtterance
+function refreshVoices(){availableVoices=window.speechSynthesis?.getVoices()||[];return availableVoices}
+refreshVoices()
+window.speechSynthesis?.addEventListener?.('voiceschanged',refreshVoices)
+function say(i,el){
  stopCall()
- stopName()
- const token=nameRequest
+ const s=window.speechSynthesis,voices=refreshVoices(),v=voices.find(v=>/sin[- ]?ji/i.test(v.name||'')&&cantoneseVoice(v))||voices.find(cantoneseVoice)
  const status=el.closest('article').querySelector('[role=status]')
- status.textContent=''
- try {
-  nameContext ||= new (window.AudioContext || window.webkitAudioContext)()
-  await nameContext.resume()
-  const [pack,start,length]=recordings[birds[i][3]]
-  const response=await fetch('yue-'+pack+'.bin')
-  if(!response.ok)throw Error('Missing recording')
-  const bytes=await response.arrayBuffer()
-  const buffer=await nameContext.decodeAudioData(bytes.slice(start,start+length))
-  if(token!==nameRequest)return
-  nameSource=nameContext.createBufferSource()
-  nameSource.buffer=buffer
-  nameSource.connect(nameContext.destination)
-  nameSource.start()
- } catch {
-  if(token!==nameRequest)return
-  status.classList.remove('copyNotice')
-  status.textContent='Cantonese audio unavailable. Reopen the guide online to download the recordings.'
- }
+ function fail(){status.classList.remove('copyNotice');status.textContent='Cantonese playback unavailable. Tap each Chinese character for CUHK pronunciation help.'}
+ if(!s||!window.SpeechSynthesisUtterance)return fail()
+ // If Safari exposes other voices but no Cantonese, do not risk Mandarin.
+ if(!v&&voices.length)return fail()
+ const a=new SpeechSynthesisUtterance(birds[i][2])
+ if(v)a.voice=v
+ a.lang=v&&/^(yue|zh[-_]HK|zh[-_]Hant[-_]HK)/i.test(v.lang)?v.lang:'zh-HK'
+ a.rate=.8
+ a.onstart=()=>{status.textContent=''}
+ a.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))fail()}
+ nameUtterance=a
+ s.cancel();s.speak(a)
 }
+function stopName(){window.speechSynthesis?.cancel()}
 if('serviceWorker' in navigator){
  navigator.serviceWorker.register('./sw.js').catch(error=>console.warn('Offline guide unavailable',error))
 }

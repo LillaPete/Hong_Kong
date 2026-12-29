@@ -1,8 +1,6 @@
 const prefix='hong-kong-guide-'+self.registration.scope
-// Bump for changes to audio.js, the packs or the asset list.
-const cacheName=prefix+'-v1'
-const assets=['index.html','phone.css','list.js','field.js','data.js','model.js','calls.js','audio.js','app.js',
- ...Array.from({length:14},(_,i)=>'yue-'+i+'.bin')]
+const cacheName=prefix+'-v2'
+const assets=['index.html','phone.css','list.js','field.js','data.js','model.js','calls.js','app.js']
 self.addEventListener('install',event=>{
  event.waitUntil((async()=>{
   const cache=await caches.open(cacheName)
@@ -25,7 +23,6 @@ self.addEventListener('fetch',event=>{
  if(!assets.includes(path))return
  event.respondWith((async()=>{
   const cache=await caches.open(cacheName)
-  if(path.endsWith('.bin')||path==='audio.js')return await cache.match(path)||fetch(request)
   try {
    const fresh=await fetch(request,{cache:'no-cache'})
    if(fresh.ok)await cache.put(path,fresh.clone()).catch(()=>{})
