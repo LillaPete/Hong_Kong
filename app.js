@@ -51,9 +51,10 @@ function setSize(x,drag=false){
  size.setAttribute('aria-valuetext',sz.textContent)
  if(drag)scheduleDraw(false);else finishDrag()
 }
-function billSummary(){
- const length=chosen[1]==null?'':description(1,chosen[1])
- const kind=chosen[2]==null?'':entries[2][1][chosen[2]]
+const pairedTraits={1:'Bill',4:'Tail'}
+function pairSummary(i){
+ const length=chosen[i]==null?'':description(i,chosen[i])
+ const kind=chosen[i+1]==null?'':entries[i+1][1][chosen[i+1]]
  return [length,kind==='Cone'?'Conical':kind].filter(Boolean).join(' · ')||'Unset'
 }
 function controls(){
@@ -68,12 +69,12 @@ function controls(){
    return '<button '+attrs+'aria-pressed="'+active+'" class="'+(active?'on':'')+'" onclick="choose('+i+','+value+')">'+(art?optionIcon(i,j):o)+'</button>'
   }).join('')
   const options='<div role="group" data-trait="'+i+'" aria-label="'+n+'" class="'+(sliding?'scale':'tiles'+(optionArt[i]?' illustrated':''))+'">'+buttons+'</div>'
-  if(i===2)return options
-  if(i===1)return '<label for="billLength">Bill<output id="billSummary">'+billSummary()+'</output></label>'+slider.replace('<input ','<input id="billLength" ')+options
+  if(pairedTraits[i-1])return options
+  if(pairedTraits[i])return '<label for="length'+i+'">'+pairedTraits[i]+'<output id="summary'+i+'">'+pairSummary(i)+'</output></label>'+slider.replace('<input ','<input id="length'+i+'" ')+options
   return '<div class=control><label>'+n+(sliding?'<output>'+label+'</output>':'')+'</label>'+slider+options+'</div>'
  })
- const bill='<div class="control billControl" role="group" aria-label="Bill">'+html[1]+html[2]+'</div>'
- shape.innerHTML=html[0]+bill+html.slice(3,9).join('')
+ const pair=i=>'<div class="control pairedControl" role="group" aria-label="'+pairedTraits[i]+'">'+html[i]+html[i+1]+'</div>'
+ shape.innerHTML=html[0]+pair(1)+html[3]+pair(4)+html.slice(6,9).join('')
  context.innerHTML=html.slice(9).join('')
  arrangeTiles(shape);arrangeTiles(context)
  paintSwatches()
@@ -248,7 +249,7 @@ function applyRGB(){
 function slide(el,i){
  chosen[i]=+el.value
  let text=description(i,chosen[i])
- el.parentElement.querySelector('output').textContent=i===1?billSummary():text
+ el.parentElement.querySelector('output').textContent=pairedTraits[i]?pairSummary(i):text
  el.setAttribute('aria-valuetext',text)
  el.parentElement.querySelectorAll('.scale button').forEach(b=>{b.classList.toggle('on',text===b.textContent);b.setAttribute('aria-pressed',String(text===b.textContent))})
  scheduleDraw()
@@ -258,7 +259,7 @@ function choose(i,j){
  if(labels[i])controls()
  else{
   const panel=i<9?shape:context
-  if(i===2)document.getElementById('billSummary').textContent=billSummary()
+  if(pairedTraits[i-1])document.getElementById('summary'+(i-1)).textContent=pairSummary(i-1)
   panel.querySelectorAll('[data-trait="'+i+'"] button').forEach((b,k)=>{
    b.classList.toggle('on',chosen[i]===k)
    b.setAttribute('aria-pressed',String(chosen[i]===k))

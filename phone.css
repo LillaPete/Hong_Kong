@@ -307,7 +307,7 @@ article .row>a[target="_blank"]{display:flex;align-items:center;justify-content:
 #rgbPanel #fine{display:flex;gap:8px;margin-top:14px}
 #rgbPanel #fine label{display:flex;flex-direction:column;align-items:stretch;gap:4px;flex:1;min-width:0;font-size:13px}
 #fine input{width:100%;border:1px solid var(--rule);background:transparent;color:inherit;border-radius:8px;padding:6px;min-height:44px;box-sizing:border-box;font-size:16px}
-#questions .billControl .tiles{margin-top:var(--gap)}
+#questions .pairedControl .tiles{margin-top:var(--gap)}
 #cluePanel h3{font:600 16px/1.4 system-ui;margin:16px 0 8px}
 #results article>.primary{padding-inline:14px}
 #results .more{grid-column:1/-1}
