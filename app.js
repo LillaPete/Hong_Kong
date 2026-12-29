@@ -171,6 +171,11 @@ function controls(){
  paintSwatches()
 }
 const swatchRows=[[9,0,5,6,7,8],[1,2,3,10,4]]
+const colourGroups={Chestnut:'Orange',Pink:'Red'}
+const groupColour=c=>colourGroups[c]||c
+const colourLabels={Orange:'Orange / Chestnut',Red:'Red / Pink',Buff:'Cream / Buff',Green:'Green / Olive'}
+const pickerColours=Object.keys(palette).filter(c=>!colourGroups[c])
+const colourLabel=c=>colourLabels[groupColour(c)]||c
 const colourCode=c=>palette[c]||c
 const rgbOf=c=>colourCode(c).slice(1).match(/../g).map(h=>parseInt(h,16))
 // Oklab distances keep a custom shade separate from its coarse matching family.
@@ -261,11 +266,11 @@ window.addEventListener('resize',()=>{if(picker.open)arrangeRow(paints,paintColu
 function refreshPicker(){
  const cs=colors[activePatch]
  const count=c=>frequency[activePatch][c]
- const order=[...cs.filter(c=>!palette[c]),...Object.keys(palette).sort((a,b)=>count(b)-count(a))]
+ const order=[...cs.filter(c=>!palette[c]),...pickerColours.sort((a,b)=>count(b)-count(a))]
  paints.replaceChildren(rgbToggle)
  for(let c of order){
   let b=document.createElement('button')
-  b.innerHTML=dot(c)+(palette[c]?c:c+' · '+family(c))
+  b.innerHTML=dot(c)+(palette[c]?colourLabel(c):c+' · '+colourLabel(family(c)))
   b.className=cs.includes(c)?'on':''
   b.setAttribute('aria-pressed',String(cs.includes(c)))
   b.onclick=()=>updatePatch(cs.includes(c)?cs.filter(v=>v!==c):[...cs,c])
@@ -322,7 +327,7 @@ function rgbChange(fromSquare=false){
  }
  rgbSample.style.background=hex
  rgbValue.textContent=hex
- rgbFamily.textContent='Matches as '+family(hex)
+ rgbFamily.textContent='Matches as '+colourLabel(family(hex))
  return hex
 }
 function toggleRGB(){
@@ -403,13 +408,27 @@ function sound(b){
  const id=birds.indexOf(b)
  return '<div class=sound><div class=readings><div class=chinese lang=zh-Hant-HK>'+chars.join('')+'</div><div class=jyutping lang=yue-Latn>'+syllables.join(' ')+'</div></div><div class=nameTools><button class=copyName title="Copy Chinese name" aria-label="Copy Chinese name" onclick="copyName('+id+',this)">'+copyArt+'</button><button class=pronounce title="Play Cantonese name" aria-label="Play Cantonese name" onclick="say('+id+',this)">'+namePlay+'</button></div></div>'
 }
-window.speechSynthesis?.getVoices()
+const cantoneseVoice=v=>/^(yue(?:[-_]|$)|zh[-_]HK(?:[-_]|$)|zh[-_]Hant[-_]HK(?:[-_]|$))/i.test(v.lang||'')||/sin[- ]?ji|cantonese|粵語|廣東話/i.test(v.name||'')
+let availableVoices=[],nameUtterance
+function refreshVoices(){availableVoices=window.speechSynthesis?.getVoices()||[];return availableVoices}
+refreshVoices()
+window.speechSynthesis?.addEventListener?.('voiceschanged',refreshVoices)
 function say(i,el){
  stopCall()
- let s=window.speechSynthesis,v=s?.getVoices().find(v=>/^(yue|zh[-_]HK|zh[-_]Hant[-_]HK)/i.test(v.lang))
- function fail(){const status=el.closest('article').querySelector('[role=status]');status.classList.remove('copyNotice');status.textContent='No Cantonese voice available. Tap each Chinese character for CUHK pronunciation help.'}
- if(!v)return fail()
- let a=new SpeechSynthesisUtterance(birds[i][2]);a.voice=v;a.lang=v.lang;a.rate=.8;a.onerror=fail;s.cancel();s.speak(a)
+ const s=window.speechSynthesis,voices=refreshVoices(),v=voices.find(v=>/sin[- ]?ji/i.test(v.name||'')&&cantoneseVoice(v))||voices.find(cantoneseVoice)
+ const status=el.closest('article').querySelector('[role=status]')
+ function fail(){status.classList.remove('copyNotice');status.textContent='Cantonese playback unavailable. Tap each Chinese character for CUHK pronunciation help.'}
+ if(!s||!window.SpeechSynthesisUtterance)return fail()
+ // If Safari exposes other voices but no Cantonese, do not risk Mandarin.
+ if(!v&&voices.length)return fail()
+ const a=new SpeechSynthesisUtterance(birds[i][2])
+ if(v)a.voice=v
+ a.lang=v&&/^(yue|zh[-_]HK|zh[-_]Hant[-_]HK)/i.test(v.lang)?v.lang:'zh-HK'
+ a.rate=.8
+ a.onstart=()=>{status.textContent=''}
+ a.onerror=e=>{if(!['canceled','interrupted'].includes(e.error))fail()}
+ nameUtterance=a
+ s.cancel();s.speak(a)
 }
 function refreshGuide(button){
  const icon=button.querySelector('svg')
@@ -488,7 +507,14 @@ const related={
  9:[[1,4],[3,5],[4,5]],
  10:[[4,5],[5,6],[4,8]]
 }
-const closeColours=[['Black','Grey','White'],['Brown','Buff','Yellow'],['Brown','Chestnut','Red','Pink'],['Red','Orange','Yellow'],['Purple','Blue','Green'],['Chestnut','Orange']]
+// Symmetric compatibility; no transitive matches between unrelated hues.
+const colourPairs=[['Orange','Brown',.7],['Orange','Buff',.6],['Orange','Red',.5],['Orange','Yellow',.4],['Orange','Grey',.1],['Black','Grey',.65],['White','Grey',.65],['White','Buff',.75],['Brown','Buff',.75],['Brown','Grey',.5],['Brown','Black',.35],['Buff','Yellow',.65],['Buff','Grey',.4],['Yellow','Green',.55],['Brown','Green',.45],['Blue','Purple',.65],['Blue','Green',.4],['Red','Purple',.4],['Grey','Blue',.35],['Black','Blue',.35],['Black','Purple',.35]]
+function colourFit(a,b){
+ a=groupColour(a);b=groupColour(b)
+ if(a===b)return 2
+ return 2*(colourPairs.find(([x,y])=>(x===a&&y===b)||(x===b&&y===a))?.[2]||0)
+}
+function patchFit(a,b){return !b.length?-1:Math.max(0,...a.flatMap(c=>b.map(k=>colourFit(c,k))))}
 function compare(p){
  const rows=[]
  function add(label,expected,observed,level,weight){
@@ -506,15 +532,14 @@ function compare(p){
  zones.forEach((z,i)=>{
   let a=colors[i].map(family),b=p.c[i]
   if(!b.length)return add(z,"Unrecorded",null,"unseen",0)
-  let same=a.some(c=>b.includes(c))
-  let near=a.some(c=>b.some(k=>closeColours.some(group=>group.includes(c)&&Math.abs(group.indexOf(k)-group.indexOf(c))===1)))
-  add(z,b.join(' / '),a.length?colors[i].map(c=>palette[c]?c:c+' ('+family(c)+')').join(' / '):null,same?'match':near?'close':'different',colourWeights[i])
+  let value=patchFit(a,b)
+  add(z,b.join(' / '),a.length?colors[i].map(c=>palette[c]?colourLabel(c):c+' ('+colourLabel(family(c))+')').join(' / '):null,value===2?'match':value>0?'close':'different',colourWeights[i]);rows[rows.length-1].value=value/2
  })
  const counts={match:0,close:0,different:0,unseen:0}
  let score=0
  for(const r of rows){
   counts[r.level]++
-  if(r!==rows[0])score+=r.weight*(r.level==='match'?1:r.level==='close'?.5:0)
+  if(r!==rows[0])score+=r.weight*(r.level==='unseen'?0:r.value??(r.level==='match'?1:r.level==='close'?.5:0))
  }
  return {rows,counts,score:combinedScore(fit,score,p)}
 }
@@ -546,11 +571,7 @@ const traitScores=entries.map(([,opts],i)=>(labels[i]||opts).map((_,x)=>
   return (labels[i]?Math.abs(x-y)===1:related[i]?.some(pair=>pair.includes(x)&&pair.includes(y)))?1:0
  })))
 const colourScores=zones.map((_,i)=>Object.fromEntries(Object.keys(palette).map(c=>{
- const near=Object.keys(palette).filter(k=>closeColours.some(g=>g.includes(c)&&Math.abs(g.indexOf(k)-g.indexOf(c))===1))
- return [c,Int8Array.from(profiles,p=>{
-  const b=p.c[i]
-  return !b.length?-1:b.includes(c)?2:b.some(k=>near.includes(k))?1:0
- })]
+ return [c,Float64Array.from(profiles,p=>patchFit([c],p.c[i]))]
 })))
 const profileIndex=new Map(profiles.map((p,i)=>[p,i]))
 const ranking=profiles.map((p,i)=>({i,p}))
@@ -592,7 +613,7 @@ function scoreBirds(){
   for(let j=0;j<clues.length;j++){
    const c=clues[j],v=c[0][r.i]
    if(v===2){match++;score+=2*c[1]}
-   else if(v===1){close++;score+=c[1]}
+   else if(v>0){close++;score+=v*c[1]}
    else if(v===0)different++
   }
   r.score=2*combinedScore(fit,score/2,r.p);r.match=match;r.close=close;r.different=different
