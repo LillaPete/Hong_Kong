@@ -416,3 +416,14 @@ header #birdToggle{display:flex;align-items:center;justify-content:center;gap:0}
 .matchCard .tally span{text-align:center}
 .matchCard .tableSlot{width:100%;margin:0}
 #previewCard .matchCard .birdName h3{font-size:23px}
+
+#offlineToggle{position:relative;display:grid;place-items:center;padding:0 6px;min-width:40px}
+#offlineToggle span{position:absolute;bottom:6px;right:5px;width:7px;height:7px;border-radius:50%;background:#d4a95e}
+#offlineToggle.ready span{background:#7bd9a0}
+#offlineBox{width:min(480px,94vw)}
+#offlineBox .offlineRows>div{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #70857844}
+#offlineBox progress{width:100%;height:8px;margin-top:15px;accent-color:#70ba92}
+#offlineBox .offlineActions{display:flex;gap:8px;flex-wrap:wrap}
+#offlineBox .offlineActions button{flex:1 1 auto}
+#offlineBox #offlineMessage{min-height:2.8em;font-size:14px}
+#offlineBox details{border-color:#70857844}
